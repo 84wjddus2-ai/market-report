@@ -91,6 +91,14 @@ td.r,th.r{text-align:right}
 .guide .def{display:grid;grid-template-columns:auto minmax(0,1fr);gap:10px;align-items:start;padding:12px 0;border-top:1px solid var(--line)}
 .guide .def .st{font-size:13px;line-height:22px;padding:0 8px}
 .note{font-size:13px;color:var(--mute)}
+.cals{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 28px}
+.daynav{display:flex;justify-content:space-between;align-items:center;gap:8px;max-width:860px;margin:14px auto 10px}
+.nb{border:1px solid var(--line);border-radius:999px;padding:6px 14px;min-height:40px;font-size:14px;font-weight:500;white-space:nowrap}
+.nb:hover{border-color:var(--ink)}
+.nb:disabled{opacity:.35;cursor:default}
+.dayp{max-width:860px;margin:0 auto}
+.cell:not(.off):not(.none){cursor:pointer}
+@media(max-width:980px){.cals{grid-template-columns:minmax(0,1fr)}}
 .ct{font-size:11px;font-weight:600;padding:0 5px;border-radius:4px;line-height:16px;white-space:nowrap;display:inline-block}
 .cS{background:var(--ink);color:var(--bg)}.cP{border:1px solid var(--mute);color:var(--ink)}.cI{color:var(--A);border:1px solid var(--A)}.cN{color:var(--mute);border:1px dashed var(--mute)}
 .lead{font-size:11px;color:var(--mute);border:1px solid var(--line);border-radius:4px;padding:0 4px;white-space:nowrap}
@@ -127,10 +135,16 @@ td.r,th.r{text-align:right}
   <section id="v-calendar">
     <div class="sum" id="sum"></div>
     <div class="chips" id="topchips"></div>
-    <div class="split">
-      <div id="cal"></div>
-      <div class="panel sticky" id="day"></div>
+    <p class="note" style="margin:0 0 10px">날짜를 누르면 그날의 기록으로 넘어갑니다.</p>
+    <div id="cal" class="cals"></div>
+  </section>
+
+  <section id="v-day" hidden>
+    <div class="daynav">
+      <button id="back" class="nb">‹ 달력</button>
+      <div style="display:flex;gap:6px"><button id="prevd" class="nb">이전 거래일</button><button id="nextd" class="nb">다음 거래일</button></div>
     </div>
+    <div class="panel dayp" id="day"></div>
   </section>
 
   <section id="v-stocks" hidden>
@@ -406,9 +420,28 @@ function renderStock(A) {
 
 function setTab(t) {
   S.tab = t;
-  for (const id of ['calendar', 'stocks', 'sectors', 'guide']) $('v-' + id).hidden = id !== t;
-  document.querySelectorAll('[data-tab]').forEach((b) => b.setAttribute('aria-selected', b.dataset.tab === t));
-  if (location.hash !== '#' + t) history.replaceState(null, '', '#' + t);
+  for (const id of ['calendar', 'day', 'stocks', 'sectors', 'guide']) $('v-' + id).hidden = id !== t;
+  const nav = t === 'day' ? 'calendar' : t;
+  document.querySelectorAll('[data-tab]').forEach((b) => b.setAttribute('aria-selected', b.dataset.tab === nav));
+  const h = t === 'day' ? 'd' + S.day : t;
+  if (location.hash !== '#' + h) history.replaceState(null, '', '#' + h);
+}
+
+function openDay(d) {
+  if (!DAYMAP[d]) return;
+  S.day = d;
+  renderCalendar(); renderDay();
+  const i = DAYS.findIndex((x) => x.d === d);
+  $('prevd').disabled = i <= 0;
+  $('nextd').disabled = i >= DAYS.length - 1;
+  setTab('day');
+  scrollTo(0, 0);
+}
+
+function route() {
+  const h = location.hash.slice(1);
+  if (/^d\d{8}$/.test(h) && DAYMAP[h.slice(1)]) return openDay(h.slice(1));
+  setTab(['calendar', 'stocks', 'sectors', 'guide'].includes(h) ? h : 'calendar');
 }
 
 function renderAll() {
@@ -420,8 +453,10 @@ function renderAll() {
 }
 
 document.addEventListener('click', (e) => {
-  const t = e.target.closest('[data-tab],[data-day],[data-code],[data-type],[data-cls],[data-sector],[data-star],#t1000,#t2000,#o-special,#o-all,#o-star');
+  const t = e.target.closest('#back,#prevd,#nextd,[data-tab],[data-day],[data-code],[data-type],[data-cls],[data-sector],[data-star],#t1000,#t2000,#o-special,#o-all,#o-star');
   if (!t) return;
+  if (t.id === 'back') { setTab('calendar'); const c = document.querySelector(`[data-day="${S.day}"]`); if (c) c.scrollIntoView({block: 'center'}); return; }
+  if (t.id === 'prevd' || t.id === 'nextd') { const i = DAYS.findIndex((x) => x.d === S.day) + (t.id === 'nextd' ? 1 : -1); if (DAYS[i]) openDay(DAYS[i].d); return; }
   if (t.dataset.tab) return setTab(t.dataset.tab);
   if (t.dataset.star) {
     const c = t.dataset.star;
@@ -429,7 +464,7 @@ document.addEventListener('click', (e) => {
     store.set('kr-stars', [...S.stars]);
     return renderStocks();
   }
-  if (t.dataset.day) { S.day = t.dataset.day; setTab('calendar'); renderCalendar(); renderDay(); if (innerWidth <= 820) $('day').scrollIntoView({behavior: 'smooth', block: 'start'}); return; }
+  if (t.dataset.day) return openDay(t.dataset.day);
   if (t.dataset.code) { S.stock = t.dataset.code; setTab('stocks'); renderStocks(); if (innerWidth <= 820) $('sdet').scrollIntoView({behavior: 'smooth', block: 'start'}); return; }
   if (t.dataset.cls) { S.cls = t.dataset.cls; return renderDay(); }
   if (t.dataset.sector != null) { S.sector = +t.dataset.sector; setTab('sectors'); renderSectors(); if (innerWidth <= 820) $('secdet').scrollIntoView({behavior: 'smooth', block: 'start'}); return; }
@@ -442,7 +477,12 @@ document.addEventListener('click', (e) => {
   }
 });
 $('q').addEventListener('input', (e) => { S.q = e.target.value; renderStocks(); });
-addEventListener('hashchange', () => { const h = location.hash.slice(1); if (['calendar', 'stocks', 'sectors', 'guide'].includes(h)) setTab(h); });
+addEventListener('hashchange', () => { if (DATA) route(); });
+addEventListener('keydown', (e) => {
+  if (S.tab !== 'day' || e.target.closest('input')) return;
+  if (e.key === 'ArrowLeft') $('prevd').click();
+  if (e.key === 'ArrowRight') $('nextd').click();
+});
 
 fetch('signals.json').then((r) => r.json()).then((d) => {
   DATA = d; DAYS = d.days; DAYMAP = Object.fromEntries(DAYS.map((x) => [x.d, x]));
@@ -453,8 +493,7 @@ fetch('signals.json').then((r) => r.json()).then((d) => {
   S.stock = [...A.values()].sort((a, b) => b.special - a.special || b.total - a.total)[0]?.code || null;
   $('gen').textContent = `데이터 생성: ${d.generated.replace('T', ' ')} KST`;
   renderAll();
-  const h = location.hash.slice(1);
-  setTab(['calendar', 'stocks', 'sectors', 'guide'].includes(h) ? h : 'calendar');
+  route();
 }).catch(() => { $('cal').innerHTML = '<p class="note">데이터를 불러오지 못했습니다. 잠시 후 새로고침해 주세요.</p>'; });
 }
 </script>
