@@ -1,0 +1,5 @@
+<svg xmlns='http://www.w3.org/2000/svg' width='512' height='512' viewBox='0 0 512 512'><rect width='512' height='512' fill='#ffffff'/>
+<polyline points='70,190 160,230 240,215 320,290 440,330' fill='none' stroke='#b9bec6' stroke-width='22' stroke-linecap='round' stroke-linejoin='round'/>
+<polyline points='70,330 170,300 250,320 330,200 398,141' fill='none' stroke='#e0322b' stroke-width='30' stroke-linecap='round' stroke-linejoin='round'/>
+<polygon points='454,92 428,170 372,108' fill='#e0322b'/>
+<text x='72' y='440' font-family='IBM Plex Sans KR,Noto Sans KR,sans-serif' font-size='52' font-weight='700' fill='#141619'>KOSPI+</text></svg>
