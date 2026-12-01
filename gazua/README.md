@@ -2,7 +2,8 @@
 
 - 앱: `docs/gazua/` → GitHub Pages에서 `https://84wjddus2-ai.github.io/market-report/gazua/`
 - 데이터: `docs/gazua/data/journal.json`, `scans.json` (같은 날짜는 교체, 새 날짜는 추가)
-- 매일 장 마감(15:31 KST) 뒤: `python3 gazua/screener.py` (휴장일이면 `HOLIDAY`, 종료코드 3)
+- 매일 갱신: `GAZUA.md` 절차 (평일 16:20 예약 작업, 강세 일지와 별개)
+- 직접 실행: `python3 gazua/screener.py`
   - 자정이 지나 전 거래일을 계산할 때: `python3 gazua/screener.py latest`
 - 대상: 코스피+코스닥 거래대금 상위 100 (ETF·ETN·스팩·우선주 제외), 5·20·60·100·200일 단순이평
 - 분류: 정배열 / 정배열 직전(200일선만 위) / 단기 정배열(신규상장), 추세 시작 배지
