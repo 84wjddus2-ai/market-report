@@ -37,4 +37,6 @@ git add -A && git commit -m "Daily KOSPI report YYYY-MM-DD" && git push origin m
 ```
 
 ## 5. 알림
+`docs/signals.json`이 push되면 GitHub Actions(`.github/workflows/push-notify.yml`)가 홈 화면 웹앱 구독 기기에 웹 푸시를 보내 앱 아이콘에 알림 표시를 띄웁니다(별도 작업 불필요).
+
 푸시 알림 한 번: 코스피 등락률, 강세 종목 수, 거래대금 1위 종목, 오늘 특이 강세(역행·음봉회복·전고점) 종목, 업종 강세 업종과 개별 이슈 종목, 앱 링크.

@@ -138,8 +138,8 @@ td.r,th.r{text-align:right}
       <div class="sub" id="period">코스피보다 강했던 종목 기록</div>
     </div>
     <div class="seg" role="group" aria-label="거래대금 기준">
-      <button id="t1000" aria-pressed="true">거래대금 1,000억+</button>
-      <button id="t2000" aria-pressed="false">2,000억+</button>
+      <button id="t2000" aria-pressed="true">거래대금 2,000억+</button>
+      <button id="t1000" aria-pressed="false">1,000억+</button>
     </div>
     <nav class="tabs topt" role="tablist">
       <button role="tab" data-tab="calendar" aria-selected="true">달력</button>
@@ -232,7 +232,7 @@ const store = {get(k, f) { try { return JSON.parse(localStorage.getItem(k)) ?? f
 const CLS = {S: ['업종 동반', 'cS'], P: ['부분 동반', 'cP'], I: ['개별 이슈', 'cI'], N: ['비교 어려움', 'cN']};
 const ctag = (e) => `<span class="ct ${CLS[e[5]][1]}">${CLS[e[5]][0]}${e[5] !== 'N' ? ` ${e[7]}/${e[6]}` : ''}</span>`;
 const secStrong = (st, kr) => st[4] > Math.max(kr, 0) && st[2] / st[1] >= 0.4;
-const S = {cls: 'all', sector: null, tier: 1000, tab: 'calendar', day: null, stock: null, types: new Set(['A', 'B', 'C', 'D']), order: 'special', q: '', stars: new Set(store.get('kr-stars', []))};
+const S = {cls: 'all', sector: null, tier: 2000, tab: 'calendar', day: null, stock: null, types: new Set(['A', 'B', 'C', 'D']), order: 'special', q: '', stars: new Set(store.get('kr-stars', []))};
 let DATA = null, DAYS = [], DAYMAP = {}, EV = [];
 
 const $ = (id) => document.getElementById(id);
@@ -515,8 +515,55 @@ fetch('signals.json').then((r) => r.json()).then((d) => {
 }
 </script>
 
+<style>
+.bell{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:999px;padding:6px 12px;min-height:38px;font-size:14px;font-weight:500}
+.bell.on{border-color:var(--A);color:var(--A)}
+.pushbox{max-width:860px;margin:12px auto 0;border:1px solid var(--line);border-radius:12px;padding:14px;font-size:14px}
+.pushbox textarea{width:100%;height:96px;font:12px/1.4 ui-monospace,monospace;border:1px solid var(--line);border-radius:8px;padding:8px;background:var(--soft);color:var(--ink);margin:8px 0}
+</style>
 <script>
-if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js?v=202612010911').catch(() => {});
+{
+const KEY = 'BFZF7eVGeqU6ZP_jMqIP6lJcVWIcHO0FPwAZ28uVyTBsuhhkodFgyB6pmF-EpsVRWlAizQFwM351_8aN8ttrNOs';
+const b64 = (s) => { const p = '='.repeat((4 - s.length % 4) % 4); const r = atob((s + p).replace(/-/g, '+').replace(/_/g, '/')); return Uint8Array.from([...r].map((c) => c.charCodeAt(0))); };
+const top = document.querySelector('.top');
+const bell = document.createElement('button'); bell.className = 'bell'; bell.id = 'bell'; bell.textContent = '🔔 알림 켜기';
+top.insertBefore(bell, top.querySelector('.tabs'));
+const box = document.createElement('div'); box.className = 'pushbox'; box.hidden = true;
+box.innerHTML = '<b>알림이 켜졌습니다.</b><p style="margin:6px 0 0">아래 구독 코드를 GitHub 저장소의 비밀값 <code>PUSH_SUBSCRIPTIONS</code>에 넣으면 매일 장마감 브리핑이 끝날 때 이 기기 앱 아이콘에 표시가 뜹니다. 여러 기기는 <code>[코드1, 코드2]</code>처럼 대괄호로 묶어 넣으세요.</p><textarea id="subcode" readonly></textarea><button class="bell" id="copysub">구독 코드 복사</button> <span id="copied" class="note"></span>';
+document.querySelector('.app').insertBefore(box, document.querySelector('#v-calendar'));
+const standalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone;
+const supported = 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
+async function refresh() {
+  if (!supported) { bell.textContent = standalone ? '이 기기는 알림 미지원' : '알림: 홈 화면 앱에서'; bell.disabled = true; return; }
+  const reg = await navigator.serviceWorker.ready;
+  const sub = await reg.pushManager.getSubscription();
+  bell.classList.toggle('on', !!sub);
+  bell.textContent = sub ? '🔔 알림 켜짐' : '🔔 알림 켜기';
+  if (sub) document.getElementById('subcode').value = JSON.stringify(sub);
+}
+bell.addEventListener('click', async () => {
+  if (!supported) { box.hidden = false; box.innerHTML = '<b>알림 안내</b><p style="margin:6px 0 0">아이폰은 Safari에서 <b>홈 화면에 추가</b>한 뒤, 홈 화면의 강세 일지 앱을 열어 이 단추를 눌러야 알림을 켤 수 있습니다(iOS 16.4 이상).</p>'; return; }
+  const reg = await navigator.serviceWorker.ready;
+  let sub = await reg.pushManager.getSubscription();
+  if (!sub) {
+    const perm = await Notification.requestPermission();
+    if (perm !== 'granted') { bell.textContent = '알림 권한이 꺼져 있음'; return; }
+    sub = await reg.pushManager.subscribe({userVisibleOnly: true, applicationServerKey: b64(KEY)});
+  }
+  await refresh();
+  box.hidden = !box.hidden;
+});
+box.addEventListener('click', async (e) => {
+  if (e.target.id !== 'copysub') return;
+  try { await navigator.clipboard.writeText(document.getElementById('subcode').value); document.getElementById('copied').textContent = '복사했습니다'; }
+  catch (err) { document.getElementById('subcode').select(); document.getElementById('copied').textContent = '선택된 코드를 직접 복사하세요'; }
+});
+// 앱을 열면 아이콘 알림 표시를 지운다
+const clearBadge = () => { try { navigator.clearAppBadge && navigator.clearAppBadge(); } catch (e) {} };
+clearBadge(); addEventListener('visibilitychange', () => { if (!document.hidden) clearBadge(); });
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js?v=202612010916').then(refresh).catch(() => {});
+else refresh();
+}
 </script>
 </body>
 </html>
