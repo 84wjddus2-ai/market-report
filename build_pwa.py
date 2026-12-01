@@ -4,7 +4,7 @@
 app/index.html 은 아티팩트용(본문만)이라, 여기서 <head>(아이콘·매니페스트)를 붙여
 docs/index.html 로 만든다. 매일 signals.py 다음에 실행한다.
 """
-import json, shutil, time
+import json, re, shutil, time
 from pathlib import Path
 
 ROOT = Path(__file__).parent
@@ -12,6 +12,7 @@ APP, DOCS = ROOT / "app", ROOT / "docs"
 DOCS.mkdir(exist_ok=True)
 
 body = (APP / "index.html").read_text(encoding="utf-8")
+body = re.sub(r'\n\s*<a id="pwalink"[^\n]*</a>', "", body)
 body = body.replace("<title>강세 일지</title>\n", "").replace('<meta name="claude:viewport-fit-sides" content="cover">\n', "")
 version = time.strftime("%Y%m%d%H%M")
 PUBLIC_KEY = (ROOT / "push_public_key.txt").read_text().strip()
