@@ -119,6 +119,43 @@ def kr_day_from_chart(code, date, count):
     return dict(close=cur["c"], ret=ret, value=value, estimated=True)
 
 
+def kr_today_regular(listing, date):
+    """당일 정규장(15:30) 기준 종가·등락률·거래대금.
+
+    16:00 이후 네이버 현재가는 시간외 단일가로 바뀌므로, 분봉의 15:30 봉에서
+    정규장 종가와 누적 거래량을 읽는다.
+    - 전일 공식 종가 = 현재가 - 전일 대비 (네이버 전일 대비는 공식 종가 기준)
+    - 거래대금 = 현재 누적 거래대금 × (15:30 누적 거래량 / 현재 누적 거래량)
+    """
+    cut = date + "1530"
+
+    def one(s):
+        now_c, chg = num(s["closePrice"]), num(s["compareToPreviousClosePrice"])
+        now_v, now_val = num(s["accumulatedTradingVolume"]), num(s["accumulatedTradingValue"])
+        if not now_c or chg is None:
+            return None
+        if s.get("compareToPreviousPrice", {}).get("name") in ("FALLING", "LOWER_LIMIT") and chg > 0:
+            chg = -chg
+        prev = now_c - chg
+        close, vol = now_c, now_v
+        try:
+            xml = get(f"https://fchart.stock.naver.com/sise.nhn?symbol={s['itemCode']}&timeframe=minute&count=500&requestType=0").decode("euc-kr", "replace")
+            bars = [b.split("|") for b in re.findall(r'data="([^"]+)"', xml)]
+            bars = [b for b in bars if b[0].startswith(date) and b[0] <= cut and b[4] != "null"]
+            if bars:
+                close, vol = float(bars[-1][4]), float(bars[-1][5])
+        except Exception:
+            pass
+        if not prev:
+            return None
+        value = (now_val or 0) * 1e6 * (vol / now_v if now_v else 1)  # 백만원 → 원
+        return dict(code=s["itemCode"], name=s["stockName"], close=close,
+                    ret=(close / prev - 1) * 100, value=value, estimated=False)
+
+    with ThreadPoolExecutor(12) as ex:
+        return [r for r in ex.map(one, listing) if r]
+
+
 def pick_strong(rows, idx_ret):
     """기본: 지수 등락률 초과. 보조조건: 등락률 > 0 (하락장에서 '덜 빠진' 종목 제외)."""
     beat = [r for r in rows if r["ret"] is not None and r["ret"] > idx_ret]
@@ -142,14 +179,10 @@ def kr_report(date):
     listing = kr_listing()
     sectors = kr_sector_map()
 
-    use_live = date == today and dt.datetime.now(KST).time() >= dt.time(15, 40)
+    use_live = date == today and dt.datetime.now(KST).time() >= dt.time(15, 31)
     rows = []
     if use_live:
-        for s in listing:
-            rows.append(dict(code=s["itemCode"], name=s["stockName"], close=num(s["closePrice"]),
-                             ret=num(s["fluctuationsRatio"]),
-                             value=num(s["accumulatedTradingValue"]) * 1e6,  # 백만원 → 원
-                             estimated=False))
+        rows = kr_today_regular(listing, date)
     else:
         def one(s):
             try:
