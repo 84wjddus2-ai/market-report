@@ -4,6 +4,7 @@
 
 - 대시보드: https://claude.ai/artifact/36iRWff1xJVaMeqCuAfHao (Data 유형, 데이터셋 `daily`, `top20`, `sector`)
 - 강세 일지 앱: https://claude.ai/artifact/KttJUJsgNEwrQyuRJGeXXQ (페이지 `app/index.html`, 데이터 `signals.json`)
+- 강세 일지 웹앱(홈 화면 설치용): https://84wjddus2-ai.github.io/market-report/ (`docs/`, `build_pwa.py`로 생성)
 - 블로그(`blog/`)는 2026-12-01 이후 만들지 않습니다.
 
 ## 1. 데이터 계산
@@ -26,6 +27,7 @@ python3 signals.py                # 최근 3개월, 거래대금 1,000억+ 신�
 ```
 1. Artifact `read`로 https://claude.ai/artifact/KttJUJsgNEwrQyuRJGeXXQ 를 먼저 읽습니다.
 2. 같은 url로 publish합니다: file_path `app/index.html`, files `{"signals.json": "app/signals.json"}`. 페이지 코드는 바꾸지 않습니다.
+   - 그다음 `python3 build_pwa.py` 를 실행해 `docs/`(GitHub Pages 웹앱, https://84wjddus2-ai.github.io/market-report/)를 갱신합니다. 커밋에 `docs/`가 포함돼야 홈 화면 앱이 업데이트됩니다.
 3. `app/signals.json`에서 오늘 날짜의 신호를 세어 알림에 씁니다. 유형별 건수와, 역행·음봉회복·전고점 중 두 개 이상 겹친 종목입니다.
 4. 이벤트 6번째 값(업종 분류: S 업종 동반, P 부분 동반, I 개별 이슈, N 비교 어려움)도 알림에 씁니다. `sector_days`에서 '업종 강세'(가중 등락률 > max(코스피,0) 이고 함께 강한 종목 비율 ≥ 40%)인 업종 이름을 함께 적습니다.
 

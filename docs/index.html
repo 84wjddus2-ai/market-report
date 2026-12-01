@@ -1,0 +1,522 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>강세 일지</title>
+<meta name="description" content="코스피보다 강했던 종목을 날짜·종목·업종별로 보는 매매일지">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" href="icons/favicon-64.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="강세 일지">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#111214" media="(prefers-color-scheme: dark)">
+<style>.app{padding-top:max(16px,env(safe-area-inset-top,0px))!important}</style>
+</head>
+<body>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: 증권 앱의 매매일지 화면
+   IDEA 손으로 쓰던 매매일지 달력, 날마다 코스피보다 강했던 종목에 도장을 찍는다
+   PICTURE 평일 5열 달력. 칸마다 코스피 등락과 신호 도장(역행·음봉회복·전고점·초과)
+   COLOUR 흰 바탕, 먹색, 상승 빨강 #e0322b, 하락 파랑 #1f6fe5, 도장 4색(빨강·주황·보라·회색)
+   TYPE IBM Plex Sans KR 700 제목 + 같은 글꼴 본문
+   LAYOUT 넓은 화면: 달력 왼쪽, 선택한 날 상세 오른쪽. 폰: 달력, 그 아래 상세, 하단 탭바 */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#111214);--ink:light-dark(#141619,#eceef1);--mute:light-dark(#69707a,#9aa1ab);--line:light-dark(#e6e8eb,#26292e);--soft:light-dark(#f4f5f7,#1a1c20);--up:light-dark(#e0322b,#ff5a52);--dn:light-dark(#1f6fe5,#5b95ff);--A:light-dark(#d1281f,#ff5a52);--B:light-dark(#e07b12,#ffa64d);--C:light-dark(#7442d6,#a98bff);--D:light-dark(#7d848e,#9aa1ab)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:15px/1.5 "IBM Plex Sans KR",system-ui,sans-serif;overflow-x:clip;word-break:keep-all}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+.app{max-width:1180px;margin:0 auto;padding:16px max(4vw,16px,env(safe-area-inset-right,0px)) 96px max(4vw,16px,env(safe-area-inset-left,0px))}
+.top{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;padding-bottom:12px;border-bottom:1px solid var(--line)}
+h1{font-size:26px;line-height:1.1;letter-spacing:-.02em;margin:0;font-weight:700}
+.sub{color:var(--mute);font-size:13px;margin-top:4px}
+.seg{display:inline-flex;background:var(--soft);border-radius:10px;padding:3px}
+.seg button{padding:7px 12px;border-radius:8px;font-size:14px;color:var(--mute);min-height:36px;white-space:nowrap}
+.seg button[aria-pressed=true]{background:var(--bg);color:var(--ink);font-weight:600;box-shadow:0 1px 2px rgb(0 0 0/.12)}
+.tabs{display:flex;gap:4px}
+.tabs button{padding:8px 14px;border-radius:8px;font-weight:500;color:var(--mute);min-height:40px}
+.tabs button[aria-selected=true]{color:var(--ink);background:var(--soft)}
+.sum{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:1px;background:var(--line);border:1px solid var(--line);border-radius:12px;overflow:hidden;margin:16px 0}
+.sum div{background:var(--bg);padding:12px 14px}
+.sum b{display:block;font-size:22px;font-weight:700;font-variant-numeric:tabular-nums;letter-spacing:-.01em}
+.sum span{font-size:13px;color:var(--mute)}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:-4px 0 16px;align-items:center;font-size:13px;color:var(--mute)}
+.chip{border:1px solid var(--line);border-radius:999px;padding:4px 10px;font-size:13px;color:var(--ink)}
+.chip:hover{border-color:var(--ink)}
+.split{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:20px;align-items:start}
+.panel{border:1px solid var(--line);border-radius:12px;padding:14px}
+.sticky{position:sticky;top:12px}
+.month{margin-bottom:18px}
+.month h2{font-size:16px;margin:0 0 8px;font-weight:600}
+.wk{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px}
+.wk .h{font-size:12px;color:var(--mute);text-align:center;padding-bottom:2px}
+.cell{position:relative;min-height:74px;border-radius:8px;padding:6px 6px 5px;text-align:left;background:var(--soft);display:flex;flex-direction:column;gap:2px;border:2px solid transparent}
+.cell.off{background:none;border:1px dashed var(--line);color:var(--mute)}
+.cell.none{background:none}
+.cell .dn0{font-size:12px;color:var(--mute)}
+.cell .kr{font-size:13px;font-weight:600;font-variant-numeric:tabular-nums}
+.cell.sel{border-color:var(--ink)}
+.cell:not(.off):not(.none):hover{border-color:var(--mute)}
+.cell .bar{position:absolute;left:0;right:0;bottom:0;height:3px;border-radius:0 0 6px 6px}
+.stamps{display:flex;flex-wrap:wrap;gap:2px;margin-top:auto}
+.st{font-size:11px;font-weight:700;line-height:16px;padding:0 4px;border-radius:4px;color:#fff;font-variant-numeric:tabular-nums}
+.sA{background:var(--A)}.sB{background:var(--B)}.sC{background:var(--C)}.sD{background:var(--D)}
+.up{color:var(--up)}.dn{color:var(--dn)}
+.dh{display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap}
+.dh h3{font-size:20px;margin:0}
+.kbox{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 12px}
+.tag{font-size:12px;padding:3px 8px;border-radius:6px;background:var(--soft);color:var(--ink)}
+.flt{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}
+.flt button{font-size:13px;border:1px solid var(--line);border-radius:999px;padding:4px 10px;min-height:32px;display:inline-flex;gap:6px;align-items:center}
+.flt button[aria-pressed=false]{opacity:.45}
+.flt i{width:9px;height:9px;border-radius:50%}
+.row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 10px;padding:10px 2px;border-top:1px solid var(--line);text-align:left;width:100%}
+.row:hover{background:var(--soft)}
+.row .nm{font-weight:600;display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.row .sec{font-size:12px;color:var(--mute)}
+.row .rt{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.row .rt small{display:block;color:var(--mute);font-size:12px}
+.multi{font-size:11px;font-weight:700;color:var(--A);border:1px solid var(--A);border-radius:4px;padding:0 4px}
+.empty{color:var(--mute);padding:18px 2px;border-top:1px solid var(--line)}
+.search{width:100%;font:inherit;font-size:16px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);margin-bottom:8px}
+.srow{display:grid;grid-template-columns:28px minmax(0,1fr) auto;gap:4px 10px;align-items:center;padding:10px 2px;border-top:1px solid var(--line);width:100%;text-align:left}
+.srow:hover,.srow.sel{background:var(--soft)}
+.star{font-size:18px;color:var(--mute);line-height:1;min-height:32px}
+.star.on{color:var(--B)}
+.cnt{display:flex;gap:3px;justify-content:flex-end}
+.strip{display:grid;gap:1px;height:12px;margin-top:4px}
+.strip i{background:var(--line);border-radius:1px}
+.big{font-size:40px;font-weight:700;letter-spacing:-.02em;line-height:1}
+.typegrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:14px 0}
+.typegrid div{border-radius:10px;padding:10px;background:var(--soft)}
+.typegrid b{display:block;font-size:22px;font-variant-numeric:tabular-nums}
+.typegrid span{font-size:12px;color:var(--mute)}
+.scroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:14px;font-variant-numeric:tabular-nums}
+th{font-size:12px;color:var(--mute);font-weight:500;text-align:left;padding:6px 4px;border-bottom:1px solid var(--line);white-space:nowrap}
+td{padding:7px 4px;border-bottom:1px solid var(--line);white-space:nowrap}
+td.r,th.r{text-align:right}
+.guide{max-width:760px}
+.guide h2{font-size:18px;margin:22px 0 6px}
+.guide p,.guide li{color:var(--ink)}
+.guide .def{display:grid;grid-template-columns:auto minmax(0,1fr);gap:10px;align-items:start;padding:12px 0;border-top:1px solid var(--line)}
+.guide .def .st{font-size:13px;line-height:22px;padding:0 8px}
+.note{font-size:13px;color:var(--mute)}
+.cals{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 28px}
+.daynav{display:flex;justify-content:space-between;align-items:center;gap:8px;max-width:860px;margin:14px auto 10px}
+.nb{border:1px solid var(--line);border-radius:999px;padding:6px 14px;min-height:40px;font-size:14px;font-weight:500;white-space:nowrap}
+.nb:hover{border-color:var(--ink)}
+.nb:disabled{opacity:.35;cursor:default}
+.dayp{max-width:860px;margin:0 auto}
+.cell:not(.off):not(.none){cursor:pointer}
+@media(max-width:980px){.cals{grid-template-columns:minmax(0,1fr)}}
+.ct{font-size:11px;font-weight:600;padding:0 5px;border-radius:4px;line-height:16px;white-space:nowrap;display:inline-block}
+.cS{background:var(--ink);color:var(--bg)}.cP{border:1px solid var(--mute);color:var(--ink)}.cI{color:var(--A);border:1px solid var(--A)}.cN{color:var(--mute);border:1px dashed var(--mute)}
+.lead{font-size:11px;color:var(--mute);border:1px solid var(--line);border-radius:4px;padding:0 4px;white-space:nowrap}
+.secblk{margin:4px 0 14px}
+.secblk h4{font-size:14px;margin:0 0 6px;font-weight:600}
+.sr{display:grid;grid-template-columns:minmax(70px,8em) minmax(0,1fr) auto;gap:4px 10px;align-items:center;padding:6px 0;border-top:1px solid var(--line);font-size:13px;width:100%;text-align:left}
+.sr .bt{height:10px;background:var(--soft);border-radius:2px;overflow:hidden;position:relative}
+.sr .bt i{position:absolute;left:0;top:0;bottom:0;background:var(--A);opacity:.85}
+.sr .nm2{grid-column:1/-1;color:var(--mute);font-size:12px;margin-top:-2px}
+.sr b{font-variant-numeric:tabular-nums;white-space:nowrap}
+.navb{display:none}
+@media(max-width:820px){#sdet,#secdet{order:-1}.split{grid-template-columns:minmax(0,1fr)}.sticky{position:static}.sum{grid-template-columns:repeat(2,minmax(0,1fr))}.tabs.topt{display:none}.navb{display:flex;position:fixed;left:0;right:0;bottom:0;background:var(--bg);border-top:1px solid var(--line);padding:6px 8px calc(6px + env(safe-area-inset-bottom,0px));z-index:5;justify-content:space-around}.navb button{flex:1;padding:8px;min-height:48px;font-weight:600;color:var(--mute);border-radius:8px}.navb button[aria-selected=true]{color:var(--ink);background:var(--soft)}.typegrid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:420px){.cell{min-height:64px;padding:4px}.cell .kr{font-size:12px}.st{font-size:10px;padding:0 3px}h1{font-size:22px}}
+</style>
+
+<div class="app">
+  <header class="top">
+    <div>
+      <h1>강세 일지</h1>
+      <div class="sub" id="period">코스피보다 강했던 종목 기록</div>
+    </div>
+    <div class="seg" role="group" aria-label="거래대금 기준">
+      <button id="t1000" aria-pressed="true">거래대금 1,000억+</button>
+      <button id="t2000" aria-pressed="false">2,000억+</button>
+    </div>
+    <nav class="tabs topt" role="tablist">
+      <button role="tab" data-tab="calendar" aria-selected="true">달력</button>
+      <button role="tab" data-tab="stocks" aria-selected="false">종목</button>
+      <button role="tab" data-tab="sectors" aria-selected="false">업종</button>
+      <button role="tab" data-tab="guide" aria-selected="false">기준</button>
+    </nav>
+  </header>
+
+  <section id="v-calendar">
+    <div class="sum" id="sum"></div>
+    <div class="chips" id="topchips"></div>
+    <p class="note" style="margin:0 0 10px">날짜를 누르면 그날의 기록으로 넘어갑니다.</p>
+    <div id="cal" class="cals"></div>
+  </section>
+
+  <section id="v-day" hidden>
+    <div class="daynav">
+      <button id="back" class="nb">‹ 달력</button>
+      <div style="display:flex;gap:6px"><button id="prevd" class="nb">이전 거래일</button><button id="nextd" class="nb">다음 거래일</button></div>
+    </div>
+    <div class="panel dayp" id="day"></div>
+  </section>
+
+  <section id="v-stocks" hidden>
+    <div class="split" style="margin-top:16px">
+      <div>
+        <input class="search" id="q" type="search" placeholder="종목·업종 검색" aria-label="종목 검색">
+        <div class="seg" role="group" aria-label="정렬" style="margin-bottom:8px">
+          <button id="o-special" aria-pressed="true">특이 강세 순</button>
+          <button id="o-all" aria-pressed="false">전체 강세 순</button>
+          <button id="o-star" aria-pressed="false">관심만</button>
+        </div>
+        <div id="slist"></div>
+      </div>
+      <div class="panel sticky" id="sdet"></div>
+    </div>
+  </section>
+
+  <section id="v-sectors" hidden>
+    <p class="note" style="margin:16px 0 8px" id="sechead">업종 강세일: 업종의 거래대금가중 등락률이 코스피와 0%보다 높고, 업종 종목 40% 이상이 함께 강했던 날</p>
+    <div class="split">
+      <div id="seclist"></div>
+      <div class="panel sticky" id="secdet"></div>
+    </div>
+  </section>
+
+  <section id="v-guide" class="guide" hidden>
+    <h2>코스피보다 강한 종목을 이렇게 찾습니다</h2>
+    <p>날마다 코스피 지수와 각 종목의 일봉을 비교합니다. 아래 네 가지 중 하나라도 맞으면 그날 도장을 찍습니다. 역행·음봉회복·전고점은 지수가 약한 날에도 버틴 경우라 <b>특이 강세</b>로 따로 셉니다.</p>
+    <div class="def"><span class="st sA">역행</span><div><b>지수는 하락, 종목은 상승</b><br>코스피 등락률이 0보다 작은 날, 종목 등락률은 0보다 큼.</div></div>
+    <div class="def"><span class="st sB">음봉회복</span><div><b>지수는 전날 음봉을 못 메웠는데, 종목은 메움</b><br>코스피는 전날 음봉(종가&lt;시가)이고 오늘 종가가 전날 시가에 못 미침. 종목도 전날 음봉이었는데 오늘 종가가 전날 시가 이상이고, 등락률이 코스피보다 높음.</div></div>
+    <div class="def"><span class="st sC">전고점</span><div><b>지수는 전고점 아래, 종목은 전고점 돌파</b><br>코스피 종가가 직전 20거래일 고가 아래인데, 종목 종가는 자기 직전 20거래일 고가를 넘음.</div></div>
+    <div class="def"><span class="st sD">초과</span><div><b>지수 상승일에 2%p 이상 더 오름</b><br>코스피가 오른 날, 종목 등락률이 코스피보다 2%p 이상 높음.</div></div>
+    <h2>업종으로 한 번 더 나눕니다</h2>
+    <p>강세 신호가 나오면 같은 네이버 업종 안의 다른 종목(그날 거래대금 10억 원 이상)과 비교합니다. 여기서 '함께 강했다'는 것은 코스피보다 높고 0%보다 크게 오른 경우입니다.</p>
+    <div class="def"><span class="ct cS">업종 동반</span><div>동종 종목 40% 이상이 함께 강했고, 동종 종목의 거래대금가중 등락률도 코스피와 0%보다 높음. 업종 전체에 돈이 들어온 날입니다.</div></div>
+    <div class="def"><span class="ct cP">부분 동반</span><div>일부 종목만 함께 움직임. 업종 안에서도 종목이 갈린 날입니다.</div></div>
+    <div class="def"><span class="ct cI">개별 이슈</span><div>함께 강했던 동종 종목이 20% 미만이고 업종 가중 등락률은 코스피·0% 이하. 업종은 약한데 그 종목만 올랐으니 종목 고유의 재료일 가능성이 큽니다.</div></div>
+    <div class="def"><span class="ct cN">비교 어려움</span><div>비교할 동종 종목이 3개 미만인 업종(담배, 항공 등)입니다.</div></div>
+    <p><span class="lead">업종 대장</span>은 그날 그 업종에서 거래대금 1위였다는 뜻입니다. 칸 안의 숫자(예: 9/9)는 함께 강했던 동종 종목 수 / 비교한 동종 종목 수입니다.</p>
+    <h2>대상과 데이터</h2>
+    <ul>
+      <li>코스피 상장 주식(우선주 포함, ETF·ETN 제외) 중 그날 거래대금 1,000억 원 이상. 상단에서 2,000억 원 이상만 볼 수도 있습니다.</li>
+      <li>기간은 최근 3개월이며, 전고점 계산에는 그 이전 20거래일도 씁니다.</li>
+      <li>시세와 업종은 네이버 증권입니다. 과거 일봉 종가에는 시간외 거래가 포함돼 공식 종가와 조금 다를 수 있습니다. 거래대금은 (시가+고가+저가+종가)/4 × 거래량으로 추정합니다. 가장 최근일은 정규장 15:30 종가와 실제 거래대금 기준입니다.</li>
+      <li>평일 15:50에 자동 갱신됩니다. 관심 종목 표시(☆)는 이 기기에만 저장됩니다.</li>
+    </ul>
+    <p class="note" id="gen"></p>
+  </section>
+
+  <nav class="navb" role="tablist">
+    <button role="tab" data-tab="calendar" aria-selected="true">달력</button>
+    <button role="tab" data-tab="stocks" aria-selected="false">종목</button>
+    <button role="tab" data-tab="sectors" aria-selected="false">업종</button>
+      <button role="tab" data-tab="guide" aria-selected="false">기준</button>
+  </nav>
+</div>
+
+<script>
+{
+const TYPES = [['A', '역행'], ['B', '음봉회복'], ['C', '전고점'], ['D', '초과']];
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
+const pct = (v) => (v > 0 ? '+' : '') + (+v).toFixed(2) + '%';
+const cls = (v) => v > 0 ? 'up' : v < 0 ? 'dn' : '';
+const eok = (v) => v >= 10000 ? (v / 10000).toFixed(1) + '조' : Math.round(v).toLocaleString('ko-KR') + '억';
+const md = (d) => `${+d.slice(4, 6)}/${+d.slice(6)}`;
+const store = {get(k, f) { try { return JSON.parse(localStorage.getItem(k)) ?? f; } catch (e) { return f; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }};
+
+const CLS = {S: ['업종 동반', 'cS'], P: ['부분 동반', 'cP'], I: ['개별 이슈', 'cI'], N: ['비교 어려움', 'cN']};
+const ctag = (e) => `<span class="ct ${CLS[e[5]][1]}">${CLS[e[5]][0]}${e[5] !== 'N' ? ` ${e[7]}/${e[6]}` : ''}</span>`;
+const secStrong = (st, kr) => st[4] > Math.max(kr, 0) && st[2] / st[1] >= 0.4;
+const S = {cls: 'all', sector: null, tier: 1000, tab: 'calendar', day: null, stock: null, types: new Set(['A', 'B', 'C', 'D']), order: 'special', q: '', stars: new Set(store.get('kr-stars', []))};
+let DATA = null, DAYS = [], DAYMAP = {}, EV = [];
+
+const $ = (id) => document.getElementById(id);
+const stamp = (f, n) => `<span class="st s${f}">${TYPES.find((t) => t[0] === f)[1]}${n != null ? ' ' + n : ''}</span>`;
+
+function events() { return DATA.events.filter((e) => e[4] >= S.tier); }
+let EVK = new Map();
+const e5 = (code, d) => EVK.get(d + code)[5];
+function agg() {
+  const m = new Map();
+  for (const [d, code, f, r, v] of EV) {
+    const o = m.get(code) || {code, A: 0, B: 0, C: 0, D: 0, cS: 0, cP: 0, cI: 0, cN: 0, days: new Map(), special: 0, total: 0};
+    for (const ch of f) o[ch]++;
+    o['c' + e5(code, d)]++;
+    o.days.set(d, {f, r, v, e: EVK.get(d + code)});
+    m.set(code, o);
+  }
+  for (const o of m.values()) {
+    o.total = o.days.size;
+    o.special = [...o.days.values()].filter((x) => /[ABC]/.test(x.f)).length;
+  }
+  return m;
+}
+
+function renderSummary() {
+  const first = DAYS[0], last = DAYS[DAYS.length - 1];
+  const kchg = (last.c / first.c - 1) * 100;
+  const down = DAYS.filter((x) => x.r < 0).length;
+  const A = agg();
+  const sp = [...A.values()].filter((o) => o.special > 0).length;
+  $('period').textContent = `${md(first.d)}–${md(last.d)} · ${DAYS.length}거래일 · 코스피보다 강했던 종목 기록`;
+  $('sum').innerHTML = `
+    <div><b class="${cls(kchg)}">${pct(kchg)}</b><span>코스피 3개월 (${Math.round(first.c).toLocaleString()}→${Math.round(last.c).toLocaleString()})</span></div>
+    <div><b>${down}일</b><span>코스피 하락일 / ${DAYS.length}일</span></div>
+    <div><b>${A.size}종목</b><span>한 번 이상 강세 · 특이 강세 ${sp}종목</span></div>
+    <div><b>${EV.length}건</b><span>강세 기록 (거래대금 ${S.tier.toLocaleString()}억+)</span></div>`;
+  const top = [...A.values()].sort((a, b) => b.special - a.special || b.total - a.total).slice(0, 6);
+  const spE = EV.filter((e) => /[ABC]/.test(e[2]));
+  const sh = (c) => spE.length ? Math.round(spE.filter((e) => e[5] === c).length / spE.length * 100) : 0;
+  $('topchips').innerHTML = `<span style="width:100%">특이 강세 ${spE.length}건 중 업종 동반 ${sh('S')}% · 부분 동반 ${sh('P')}% · 개별 이슈 ${sh('I')}% · 비교 어려움 ${sh('N')}%</span>` + '특이 강세가 가장 잦은 종목 ' + top.map((o) => `<button class="chip" data-code="${esc(o.code)}">${esc(DATA.stocks[o.code][0])} ${o.special}회</button>`).join('');
+}
+
+function renderCalendar() {
+  const byDay = {};
+  for (const e of EV) (byDay[e[0]] ||= []).push(e);
+  const months = [...new Set(DAYS.map((x) => x.d.slice(0, 6)))].reverse();
+  const lastD = DAYS[DAYS.length - 1].d, firstD = DAYS[0].d;
+  $('cal').innerHTML = months.map((ym) => {
+    const y = +ym.slice(0, 4), mo = +ym.slice(4) - 1;
+    const first = new Date(y, mo, 1), n = new Date(y, mo + 1, 0).getDate();
+    const cells = [];
+    let lead = (first.getDay() + 6) % 7; // 월=0
+    if (lead > 4) lead = 0;
+    for (let i = 0; i < lead; i++) cells.push('<div class="cell none"></div>');
+    for (let dd = 1; dd <= n; dd++) {
+      const wd = new Date(y, mo, dd).getDay();
+      if (wd === 0 || wd === 6) continue;
+      const key = ym + String(dd).padStart(2, '0');
+      const k = DAYMAP[key];
+      if (key > lastD) break;
+      if (!k) {
+        const inRange = key >= firstD && key <= lastD;
+        cells.push(inRange ? `<div class="cell off"><span class="dn0">${dd}</span><span style="font-size:12px">휴장</span></div>` : `<div class="cell none"><span class="dn0">${dd}</span></div>`);
+        continue;
+      }
+      const ev = byDay[key] || [];
+      const c = {}; for (const e of ev) for (const ch of e[2]) c[ch] = (c[ch] || 0) + 1;
+      const st = TYPES.filter((t) => c[t[0]]).map((t) => `<span class="st s${t[0]}">${t[0] === 'D' ? '초' : t[1][0]}${c[t[0]]}</span>`).join('');
+      cells.push(`<button class="cell${key === S.day ? ' sel' : ''}" data-day="${key}" aria-label="${md(key)} 코스피 ${pct(k.r)}, 강세 ${ev.length}종목">
+        <span class="dn0">${dd}</span><span class="kr ${cls(k.r)}">${pct(k.r)}</span><span class="stamps">${st}</span>
+        <i class="bar" style="background:${k.r >= 0 ? 'var(--up)' : 'var(--dn)'};opacity:${Math.min(1, .25 + Math.abs(k.r) / 4)}"></i></button>`);
+    }
+    return `<div class="month"><h2>${y}년 ${mo + 1}월</h2><div class="wk">${['월', '화', '수', '목', '금'].map((w) => `<div class="h">${w}</div>`).join('')}${cells.join('')}</div></div>`;
+  }).join('');
+}
+
+function renderDay() {
+  const k = DAYMAP[S.day];
+  if (!k) { $('day').innerHTML = '<p class="note">달력에서 날짜를 고르세요.</p>'; return; }
+  const ev = EV.filter((e) => e[0] === S.day && [...e[2]].some((ch) => S.types.has(ch)) && (S.cls === 'all' || e[5] === S.cls))
+    .sort((a, b) => b[2].replace('D', '').length - a[2].replace('D', '').length || b[4] - a[4]);
+  const wdn = '일월화수목금토'[new Date(+S.day.slice(0, 4), +S.day.slice(4, 6) - 1, +S.day.slice(6)).getDay()];
+  const tags = [];
+  tags.push(k.r < 0 ? '코스피 하락일' : '코스피 상승일');
+  if (k.pbear) tags.push(k.prec ? '전날 음봉 회복' : '전날 음봉 미회복');
+  tags.push(k.brk ? '20일 고점 돌파' : `20일 고점 대비 ${((k.c / k.hi20 - 1) * 100).toFixed(1)}%`);
+  const allEv = EV.filter((e) => e[0] === S.day);
+  const cnt = {}; for (const e of allEv) for (const ch of e[2]) cnt[ch] = (cnt[ch] || 0) + 1;
+  $('day').innerHTML = `
+    <div class="dh"><h3>${+S.day.slice(4, 6)}월 ${+S.day.slice(6)}일 (${wdn})</h3><span>코스피 <b>${k.c.toLocaleString('ko-KR', {maximumFractionDigits: 2})}</b> <b class="${cls(k.r)}">${pct(k.r)}</b></span></div>
+    <div class="kbox">${tags.map((t) => `<span class="tag">${esc(t)}</span>`).join('')}</div>
+    <div class="flt">${TYPES.map(([f, n]) => `<button data-type="${f}" aria-pressed="${S.types.has(f)}"><i style="background:var(--${f})"></i>${n} ${cnt[f] || 0}</button>`).join('')}</div>
+    <div class="flt">${[['all', '업종 구분 전체'], ['S', '업종 동반'], ['P', '부분 동반'], ['I', '개별 이슈']].map(([c, n]) => `<button data-cls="${c}" aria-pressed="${S.cls === c}">${n}${c !== 'all' ? ' ' + allEv.filter((e) => e[5] === c).length : ''}</button>`).join('')}</div>
+    ${daySectors(k, allEv)}
+    ${ev.length ? ev.map((e) => {
+      const [d, code, f, r, v] = e;
+      const nm = DATA.stocks[code];
+      const multi = f.replace('D', '').length >= 2;
+      return `<button class="row" data-code="${esc(code)}"><div><div class="nm">${esc(nm[0])}${multi ? '<span class="multi">복합</span>' : ''}${[...f].map((ch) => stamp(ch)).join('')}</div><div class="sec">${esc(nm[1])} ${ctag(e)}${e[9] === 1 ? ' <span class="lead">업종 대장</span>' : ''}</div></div>
+        <div class="rt"><span class="${cls(r)}">${pct(r)}</span><small>코스피 대비 ${(r - k.r > 0 ? '+' : '') + (r - k.r).toFixed(2)}%p · ${eok(v)}</small></div></button>`;
+    }).join('') : `<div class="empty">${allEv.length ? '고른 유형에 해당하는 종목이 없습니다.' : `거래대금 ${S.tier.toLocaleString()}억 이상 중 코스피보다 강했던 종목이 없는 날입니다.`}</div>`}`;
+}
+
+function daySectors(k, allEv) {
+  const sd = (DATA.sector_days[S.day] || []).slice().sort((a, b) => b[4] - a[4]);
+  const bySec = {};
+  for (const e of allEv) (bySec[DATA.stocks[e[1]][1]] ||= []).push(DATA.stocks[e[1]][0]);
+  const withSig = sd.filter((x) => bySec[DATA.sectors[x[0]]]);
+  const others = sd.filter((x) => !bySec[DATA.sectors[x[0]]] && secStrong(x, k.r)).slice(0, 3);
+  const row = (x) => `<button class="sr" data-sector="${x[0]}"><span>${esc(DATA.sectors[x[0]])}${secStrong(x, k.r) ? ' <span class="ct cS">업종 강세</span>' : ''}</span>
+    <span class="bt" title="함께 강했던 종목 비율"><i style="width:${x[2] / x[1] * 100}%"></i></span>
+    <b class="${cls(x[4])}">${pct(x[4])} <span style="color:var(--mute);font-weight:400">${x[2]}/${x[1]}</span></b>
+    ${bySec[DATA.sectors[x[0]]] ? `<span class="nm2">강세: ${bySec[DATA.sectors[x[0]]].map(esc).join(', ')}</span>` : ''}</button>`;
+  if (!withSig.length && !others.length) return '';
+  return `<div class="secblk"><h4>업종 흐름 <span class="note">가중 등락률 · 함께 강한 종목/전체</span></h4>${withSig.map(row).join('')}${others.length ? `<div class="note" style="margin-top:8px">신호 종목은 없지만 강했던 업종</div>${others.map(row).join('')}` : ''}</div>`;
+}
+
+function secAgg() {
+  const m = new Map();
+  for (const day of DAYS) {
+    for (const x of DATA.sector_days[day.d] || []) {
+      const o = m.get(x[0]) || {i: x[0], strong: 0, downStrong: 0, sum: 0, n: 0, days: new Map(), ev: []};
+      const st = secStrong(x, day.r);
+      o.strong += st; o.downStrong += st && day.r < 0; o.sum += x[4] - day.r; o.n++;
+      o.days.set(day.d, {x, st});
+      m.set(x[0], o);
+    }
+  }
+  const idx = Object.fromEntries(DATA.sectors.map((n, i) => [n, i]));
+  for (const e of EV) { const o = m.get(idx[DATA.stocks[e[1]][1]]); if (o) o.ev.push(e); }
+  return m;
+}
+
+function renderSectors() {
+  const A = [...secAgg().values()].filter((o) => o.n >= DAYS.length * 0.5).sort((a, b) => b.strong - a.strong || b.ev.length - a.ev.length);
+  if (S.sector == null && A.length) S.sector = A[0].i;
+  $('seclist').innerHTML = A.map((o) => {
+    const cells = DAYS.map((d) => { const x = o.days.get(d.d); return x ? (x.st ? 'var(--A)' : x.x[4] > d.r ? 'color-mix(in srgb,var(--A) 30%,var(--line))' : '') : ''; });
+    const sp = o.ev.filter((e) => /[ABC]/.test(e[2])).length;
+    return `<div class="srow${o.i === S.sector ? ' sel' : ''}" style="grid-template-columns:minmax(0,1fr) auto"><button data-sector="${o.i}" style="text-align:left"><div style="font-weight:600">${esc(DATA.sectors[o.i])}</div>
+      <div class="strip" style="grid-template-columns:repeat(${DAYS.length},minmax(0,1fr))">${cells.map((c) => `<i${c ? ` style="background:${c}"` : ''}></i>`).join('')}</div></button>
+      <div style="text-align:right;font-variant-numeric:tabular-nums"><b>${o.strong}일</b><div class="note">하락일 ${o.downStrong} · 신호 ${o.ev.length}</div></div></div>`;
+  }).join('');
+  renderSector();
+}
+
+function renderSector() {
+  const o = secAgg().get(+S.sector);
+  if (!o) { $('secdet').innerHTML = '<p class="note">업종을 고르세요.</p>'; return; }
+  const name = DATA.sectors[o.i];
+  const downDays = DAYS.filter((d) => d.r < 0).length;
+  const byStock = new Map();
+  for (const e of o.ev) { const s = byStock.get(e[1]) || {code: e[1], n: 0, sp: 0, S: 0, P: 0, I: 0, N: 0}; s.n++; s.sp += /[ABC]/.test(e[2]); s[e[5]]++; byStock.set(e[1], s); }
+  const stocks = [...byStock.values()].sort((a, b) => b.sp - a.sp || b.n - a.n);
+  const solo = o.ev.filter((e) => e[5] === 'I').length, tog = o.ev.filter((e) => e[5] === 'S').length;
+  const verdict = !o.ev.length ? '이 기간 거래대금 기준을 넘는 강세 신호가 없었습니다.' : tog >= solo * 2 ? '강세 신호 대부분이 업종 전체와 함께 나왔습니다. 업종 흐름을 탄 강세입니다.' : solo > tog ? '업종보다 개별 종목 재료로 오른 경우가 많았습니다.' : '업종 동반과 개별 강세가 섞여 있습니다.';
+  const recent = [...o.days.entries()].filter(([, v]) => v.st).sort((a, b) => b[0] < a[0] ? -1 : 1).slice(0, 12);
+  $('secdet').innerHTML = `<div class="dh"><h3>${esc(name)}</h3><span class="note">평균 초과 ${(o.sum / o.n > 0 ? '+' : '') + (o.sum / o.n).toFixed(2)}%p/일</span></div>
+    <p style="margin:10px 0 0">${DAYS.length}거래일 중 업종 강세일이 <b>${o.strong}일</b>이었고, 코스피 하락일 ${downDays}일 중 <b>${o.downStrong}일</b>은 업종이 오히려 강했습니다. ${verdict}</p>
+    <div class="typegrid"><div><b>${o.ev.length}</b><span>강세 신호</span></div><div><b>${tog}</b><span>업종 동반</span></div><div><b>${o.ev.filter((e) => e[5] === 'P').length}</b><span>부분 동반</span></div><div><b style="color:var(--A)">${solo}</b><span>개별 이슈</span></div></div>
+    ${stocks.length ? `<h4 style="margin:6px 0">강세 종목</h4><div class="scroll"><table><thead><tr><th>종목</th><th class="r">특이/전체</th><th class="r">동반</th><th class="r">개별</th></tr></thead><tbody>${stocks.map((s) => `<tr><td><button data-code="${esc(s.code)}" style="text-decoration:underline;text-underline-offset:3px">${esc(DATA.stocks[s.code][0])}</button></td><td class="r">${s.sp}/${s.n}</td><td class="r">${s.S}</td><td class="r">${s.I}</td></tr>`).join('')}</tbody></table></div>` : ''}
+    ${recent.length ? `<h4 style="margin:14px 0 6px">최근 업종 강세일</h4><div class="scroll"><table><thead><tr><th>날짜</th><th class="r">업종</th><th class="r">코스피</th><th class="r">함께 강함</th></tr></thead><tbody>${recent.map(([d, v]) => `<tr><td><button data-day="${d}" style="text-decoration:underline;text-underline-offset:3px">${md(d)}</button></td><td class="r ${cls(v.x[4])}">${pct(v.x[4])}</td><td class="r ${cls(DAYMAP[d].r)}">${pct(DAYMAP[d].r)}</td><td class="r">${v.x[2]}/${v.x[1]}</td></tr>`).join('')}</tbody></table></div>` : ''}`;
+}
+
+function renderStocks() {
+  const A = agg();
+  let list = [...A.values()];
+  const q = S.q.trim();
+  if (q) list = list.filter((o) => DATA.stocks[o.code].join(' ').includes(q));
+  if (S.order === 'star') list = list.filter((o) => S.stars.has(o.code));
+  list.sort(S.order === 'all' ? (a, b) => b.total - a.total || b.special - a.special : (a, b) => b.special - a.special || b.total - a.total);
+  const idx = Object.fromEntries(DAYS.map((x, i) => [x.d, i]));
+  $('slist').innerHTML = list.length ? list.map((o) => {
+    const nm = DATA.stocks[o.code];
+    const cells = Array(DAYS.length).fill('');
+    for (const [d, x] of o.days) cells[idx[d]] = /[ABC]/.test(x.f) ? 'var(--A)' : 'var(--D)';
+    return `<div class="srow${o.code === S.stock ? ' sel' : ''}">
+      <button class="star${S.stars.has(o.code) ? ' on' : ''}" data-star="${esc(o.code)}" aria-label="관심 종목">${S.stars.has(o.code) ? '★' : '☆'}</button>
+      <button data-code="${esc(o.code)}" style="text-align:left"><div class="nm" style="font-weight:600">${esc(nm[0])} <span class="sec" style="font-weight:400;color:var(--mute);font-size:12px">${esc(nm[1])}</span></div>
+        <div class="strip" style="grid-template-columns:repeat(${DAYS.length},minmax(0,1fr))">${cells.map((c) => `<i${c ? ` style="background:${c}"` : ''}></i>`).join('')}</div></button>
+      <div style="text-align:right"><div style="font-weight:700;font-variant-numeric:tabular-nums">${o.special}<span class="sec" style="font-weight:400;color:var(--mute)"> / ${o.total}일</span></div>
+        <div class="cnt">${['A', 'B', 'C', 'D'].filter((f) => o[f]).map((f) => `<span class="st s${f}">${f === 'D' ? '초' : TYPES.find((t) => t[0] === f)[1][0]}${o[f]}</span>`).join('')}</div></div></div>`;
+  }).join('') : `<div class="empty">${S.order === 'star' ? '관심 종목이 없습니다. 목록의 ☆를 눌러 추가하세요.' : '검색 결과가 없습니다.'}</div>`;
+  renderStock(A);
+}
+
+function renderStock(A) {
+  const o = A.get(S.stock);
+  if (!o) { $('sdet').innerHTML = '<p class="note">종목을 고르면 3개월 동안 언제, 어떻게 코스피보다 강했는지 보여줍니다.</p>'; return; }
+  const nm = DATA.stocks[o.code];
+  const rows = [...o.days.entries()].sort((a, b) => b[0] < a[0] ? -1 : 1);
+  const downDays = DAYS.filter((x) => x.r < 0).length;
+  $('sdet').innerHTML = `
+    <div class="dh"><h3>${esc(nm[0])}</h3><span class="sec" style="color:var(--mute)">${esc(nm[1])} · ${esc(o.code)}</span></div>
+    <p style="margin:10px 0 0">최근 ${DAYS.length}거래일 중 <b>${o.total}일</b> 코스피보다 강했고, 그중 지수가 약한 날 버틴 특이 강세가 <b>${o.special}일</b>입니다. 코스피 하락일 ${downDays}일 중 ${o.A}일은 거꾸로 올랐습니다.</p>
+    <div class="typegrid">${TYPES.map(([f, n]) => `<div><b style="color:var(--${f})">${o[f]}</b><span>${n}</span></div>`).join('')}</div>
+    <p style="margin:0 0 12px">업종으로 보면 <span class="ct cS">업종 동반</span> ${o.cS}일, <span class="ct cP">부분 동반</span> ${o.cP}일, <span class="ct cI">개별 이슈</span> ${o.cI}일${o.cN ? `, <span class="ct cN">비교 어려움</span> ${o.cN}일` : ''}입니다. ${o.cN >= o.total / 2 ? '비교할 동종 종목이 적은 업종입니다.' : o.cI > o.cS ? '업종이 약할 때 혼자 오른 날이 많아, 개별 재료형 강세에 가깝습니다.' : o.cS >= (o.cP + o.cI) ? '대부분 업종과 함께 오른 날이라, 업종 흐름을 탄 강세에 가깝습니다.' : '업종 동반과 개별 강세가 섞여 있습니다.'}</p>
+    <div class="scroll"><table><thead><tr><th>날짜</th><th>신호</th><th>업종</th><th class="r">종목</th><th class="r">코스피</th><th class="r">거래대금</th></tr></thead><tbody>
+    ${rows.map(([d, x]) => `<tr><td><button data-day="${d}" style="text-decoration:underline;text-underline-offset:3px">${md(d)}</button></td><td>${[...x.f].map((ch) => stamp(ch)).join(' ')}</td><td>${ctag(x.e)}</td><td class="r ${cls(x.r)}">${pct(x.r)}</td><td class="r ${cls(DAYMAP[d].r)}">${pct(DAYMAP[d].r)}</td><td class="r">${eok(x.v)}</td></tr>`).join('')}
+    </tbody></table></div>`;
+}
+
+function setTab(t) {
+  S.tab = t;
+  for (const id of ['calendar', 'day', 'stocks', 'sectors', 'guide']) $('v-' + id).hidden = id !== t;
+  const nav = t === 'day' ? 'calendar' : t;
+  document.querySelectorAll('[data-tab]').forEach((b) => b.setAttribute('aria-selected', b.dataset.tab === nav));
+  const h = t === 'day' ? 'd' + S.day : t;
+  if (location.hash !== '#' + h) history.replaceState(null, '', '#' + h);
+}
+
+function openDay(d) {
+  if (!DAYMAP[d]) return;
+  S.day = d;
+  renderCalendar(); renderDay();
+  const i = DAYS.findIndex((x) => x.d === d);
+  $('prevd').disabled = i <= 0;
+  $('nextd').disabled = i >= DAYS.length - 1;
+  setTab('day');
+  scrollTo(0, 0);
+}
+
+function route() {
+  const h = location.hash.slice(1);
+  if (/^d\d{8}$/.test(h) && DAYMAP[h.slice(1)]) return openDay(h.slice(1));
+  setTab(['calendar', 'stocks', 'sectors', 'guide'].includes(h) ? h : 'calendar');
+}
+
+function renderAll() {
+  EV = events();
+  EVK = new Map(EV.map((e) => [e[0] + e[1], e]));
+  $('t1000').setAttribute('aria-pressed', S.tier === 1000);
+  $('t2000').setAttribute('aria-pressed', S.tier === 2000);
+  renderSummary(); renderCalendar(); renderDay(); renderStocks(); renderSectors();
+}
+
+document.addEventListener('click', (e) => {
+  const t = e.target.closest('#back,#prevd,#nextd,[data-tab],[data-day],[data-code],[data-type],[data-cls],[data-sector],[data-star],#t1000,#t2000,#o-special,#o-all,#o-star');
+  if (!t) return;
+  if (t.id === 'back') { setTab('calendar'); const c = document.querySelector(`[data-day="${S.day}"]`); if (c) c.scrollIntoView({block: 'center'}); return; }
+  if (t.id === 'prevd' || t.id === 'nextd') { const i = DAYS.findIndex((x) => x.d === S.day) + (t.id === 'nextd' ? 1 : -1); if (DAYS[i]) openDay(DAYS[i].d); return; }
+  if (t.dataset.tab) return setTab(t.dataset.tab);
+  if (t.dataset.star) {
+    const c = t.dataset.star;
+    S.stars.has(c) ? S.stars.delete(c) : S.stars.add(c);
+    store.set('kr-stars', [...S.stars]);
+    return renderStocks();
+  }
+  if (t.dataset.day) return openDay(t.dataset.day);
+  if (t.dataset.code) { S.stock = t.dataset.code; setTab('stocks'); renderStocks(); if (innerWidth <= 820) $('sdet').scrollIntoView({behavior: 'smooth', block: 'start'}); return; }
+  if (t.dataset.cls) { S.cls = t.dataset.cls; return renderDay(); }
+  if (t.dataset.sector != null) { S.sector = +t.dataset.sector; setTab('sectors'); renderSectors(); if (innerWidth <= 820) $('secdet').scrollIntoView({behavior: 'smooth', block: 'start'}); return; }
+  if (t.dataset.type) { const f = t.dataset.type; S.types.has(f) ? S.types.delete(f) : S.types.add(f); return renderDay(); }
+  if (t.id === 't1000' || t.id === 't2000') { S.tier = t.id === 't1000' ? 1000 : 2000; return renderAll(); }
+  if (t.id.startsWith('o-')) {
+    S.order = t.id.slice(2);
+    for (const id of ['o-special', 'o-all', 'o-star']) $(id).setAttribute('aria-pressed', id === t.id);
+    return renderStocks();
+  }
+});
+$('q').addEventListener('input', (e) => { S.q = e.target.value; renderStocks(); });
+addEventListener('hashchange', () => { if (DATA) route(); });
+addEventListener('keydown', (e) => {
+  if (S.tab !== 'day' || e.target.closest('input')) return;
+  if (e.key === 'ArrowLeft') $('prevd').click();
+  if (e.key === 'ArrowRight') $('nextd').click();
+});
+
+fetch('signals.json').then((r) => r.json()).then((d) => {
+  DATA = d; DAYS = d.days; DAYMAP = Object.fromEntries(DAYS.map((x) => [x.d, x]));
+  S.day = DAYS[DAYS.length - 1].d;
+  EV = events();
+  EVK = new Map(EV.map((e) => [e[0] + e[1], e]));
+  const A = agg();
+  S.stock = [...A.values()].sort((a, b) => b.special - a.special || b.total - a.total)[0]?.code || null;
+  $('gen').textContent = `데이터 생성: ${d.generated.replace('T', ' ')} KST`;
+  renderAll();
+  route();
+}).catch(() => { $('cal').innerHTML = '<p class="note">데이터를 불러오지 못했습니다. 잠시 후 새로고침해 주세요.</p>'; });
+}
+</script>
+
+<script>
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js?v=202612010911').catch(() => {});
+</script>
+</body>
+</html>
