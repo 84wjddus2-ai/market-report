@@ -10,6 +10,9 @@ jobs:
   notify:
     runs-on: ubuntu-latest
     steps:
+      - name: 웹앱 사이트 배포 대기
+        if: github.event_name == 'push'
+        run: sleep 150
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:

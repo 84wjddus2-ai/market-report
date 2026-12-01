@@ -35,6 +35,10 @@ python3 signals.py                # 최근 3개월, 거래대금 1,000억+ 신�
 ```bash
 git add -A && git commit -m "Daily KOSPI report YYYY-MM-DD" && git push origin main
 ```
+그다음 웹앱 사이트(GitHub Pages, `gh-pages` 브랜치)를 갱신합니다:
+```bash
+git push -f origin $(git subtree split --prefix docs HEAD):refs/heads/gh-pages
+```
 
 ## 5. 알림
 `docs/signals.json`이 push되면 GitHub Actions(`.github/workflows/push-notify.yml`)가 홈 화면 웹앱 구독 기기에 웹 푸시를 보내 앱 아이콘에 알림 표시를 띄웁니다(별도 작업 불필요).
