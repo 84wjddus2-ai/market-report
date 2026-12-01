@@ -91,8 +91,18 @@ td.r,th.r{text-align:right}
 .guide .def{display:grid;grid-template-columns:auto minmax(0,1fr);gap:10px;align-items:start;padding:12px 0;border-top:1px solid var(--line)}
 .guide .def .st{font-size:13px;line-height:22px;padding:0 8px}
 .note{font-size:13px;color:var(--mute)}
+.ct{font-size:11px;font-weight:600;padding:0 5px;border-radius:4px;line-height:16px;white-space:nowrap;display:inline-block}
+.cS{background:var(--ink);color:var(--bg)}.cP{border:1px solid var(--mute);color:var(--ink)}.cI{color:var(--A);border:1px solid var(--A)}.cN{color:var(--mute);border:1px dashed var(--mute)}
+.lead{font-size:11px;color:var(--mute);border:1px solid var(--line);border-radius:4px;padding:0 4px;white-space:nowrap}
+.secblk{margin:4px 0 14px}
+.secblk h4{font-size:14px;margin:0 0 6px;font-weight:600}
+.sr{display:grid;grid-template-columns:minmax(70px,8em) minmax(0,1fr) auto;gap:4px 10px;align-items:center;padding:6px 0;border-top:1px solid var(--line);font-size:13px;width:100%;text-align:left}
+.sr .bt{height:10px;background:var(--soft);border-radius:2px;overflow:hidden;position:relative}
+.sr .bt i{position:absolute;left:0;top:0;bottom:0;background:var(--A);opacity:.85}
+.sr .nm2{grid-column:1/-1;color:var(--mute);font-size:12px;margin-top:-2px}
+.sr b{font-variant-numeric:tabular-nums;white-space:nowrap}
 .navb{display:none}
-@media(max-width:820px){#sdet{order:-1}.split{grid-template-columns:minmax(0,1fr)}.sticky{position:static}.sum{grid-template-columns:repeat(2,minmax(0,1fr))}.tabs.topt{display:none}.navb{display:flex;position:fixed;left:0;right:0;bottom:0;background:var(--bg);border-top:1px solid var(--line);padding:6px 8px calc(6px + env(safe-area-inset-bottom,0px));z-index:5;justify-content:space-around}.navb button{flex:1;padding:8px;min-height:48px;font-weight:600;color:var(--mute);border-radius:8px}.navb button[aria-selected=true]{color:var(--ink);background:var(--soft)}.typegrid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:820px){#sdet,#secdet{order:-1}.split{grid-template-columns:minmax(0,1fr)}.sticky{position:static}.sum{grid-template-columns:repeat(2,minmax(0,1fr))}.tabs.topt{display:none}.navb{display:flex;position:fixed;left:0;right:0;bottom:0;background:var(--bg);border-top:1px solid var(--line);padding:6px 8px calc(6px + env(safe-area-inset-bottom,0px));z-index:5;justify-content:space-around}.navb button{flex:1;padding:8px;min-height:48px;font-weight:600;color:var(--mute);border-radius:8px}.navb button[aria-selected=true]{color:var(--ink);background:var(--soft)}.typegrid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:420px){.cell{min-height:64px;padding:4px}.cell .kr{font-size:12px}.st{font-size:10px;padding:0 3px}h1{font-size:22px}}
 </style>
 
@@ -109,6 +119,7 @@ td.r,th.r{text-align:right}
     <nav class="tabs topt" role="tablist">
       <button role="tab" data-tab="calendar" aria-selected="true">달력</button>
       <button role="tab" data-tab="stocks" aria-selected="false">종목</button>
+      <button role="tab" data-tab="sectors" aria-selected="false">업종</button>
       <button role="tab" data-tab="guide" aria-selected="false">기준</button>
     </nav>
   </header>
@@ -137,6 +148,14 @@ td.r,th.r{text-align:right}
     </div>
   </section>
 
+  <section id="v-sectors" hidden>
+    <p class="note" style="margin:16px 0 8px" id="sechead">업종 강세일: 업종의 거래대금가중 등락률이 코스피와 0%보다 높고, 업종 종목 40% 이상이 함께 강했던 날</p>
+    <div class="split">
+      <div id="seclist"></div>
+      <div class="panel sticky" id="secdet"></div>
+    </div>
+  </section>
+
   <section id="v-guide" class="guide" hidden>
     <h2>코스피보다 강한 종목을 이렇게 찾습니다</h2>
     <p>날마다 코스피 지수와 각 종목의 일봉을 비교합니다. 아래 네 가지 중 하나라도 맞으면 그날 도장을 찍습니다. 역행·음봉회복·전고점은 지수가 약한 날에도 버틴 경우라 <b>특이 강세</b>로 따로 셉니다.</p>
@@ -144,6 +163,13 @@ td.r,th.r{text-align:right}
     <div class="def"><span class="st sB">음봉회복</span><div><b>지수는 전날 음봉을 못 메웠는데, 종목은 메움</b><br>코스피는 전날 음봉(종가&lt;시가)이고 오늘 종가가 전날 시가에 못 미침. 종목도 전날 음봉이었는데 오늘 종가가 전날 시가 이상이고, 등락률이 코스피보다 높음.</div></div>
     <div class="def"><span class="st sC">전고점</span><div><b>지수는 전고점 아래, 종목은 전고점 돌파</b><br>코스피 종가가 직전 20거래일 고가 아래인데, 종목 종가는 자기 직전 20거래일 고가를 넘음.</div></div>
     <div class="def"><span class="st sD">초과</span><div><b>지수 상승일에 2%p 이상 더 오름</b><br>코스피가 오른 날, 종목 등락률이 코스피보다 2%p 이상 높음.</div></div>
+    <h2>업종으로 한 번 더 나눕니다</h2>
+    <p>강세 신호가 나오면 같은 네이버 업종 안의 다른 종목(그날 거래대금 10억 원 이상)과 비교합니다. 여기서 '함께 강했다'는 것은 코스피보다 높고 0%보다 크게 오른 경우입니다.</p>
+    <div class="def"><span class="ct cS">업종 동반</span><div>동종 종목 40% 이상이 함께 강했고, 동종 종목의 거래대금가중 등락률도 코스피와 0%보다 높음. 업종 전체에 돈이 들어온 날입니다.</div></div>
+    <div class="def"><span class="ct cP">부분 동반</span><div>일부 종목만 함께 움직임. 업종 안에서도 종목이 갈린 날입니다.</div></div>
+    <div class="def"><span class="ct cI">개별 이슈</span><div>함께 강했던 동종 종목이 20% 미만이고 업종 가중 등락률은 코스피·0% 이하. 업종은 약한데 그 종목만 올랐으니 종목 고유의 재료일 가능성이 큽니다.</div></div>
+    <div class="def"><span class="ct cN">비교 어려움</span><div>비교할 동종 종목이 3개 미만인 업종(담배, 항공 등)입니다.</div></div>
+    <p><span class="lead">업종 대장</span>은 그날 그 업종에서 거래대금 1위였다는 뜻입니다. 칸 안의 숫자(예: 9/9)는 함께 강했던 동종 종목 수 / 비교한 동종 종목 수입니다.</p>
     <h2>대상과 데이터</h2>
     <ul>
       <li>코스피 상장 주식(우선주 포함, ETF·ETN 제외) 중 그날 거래대금 1,000억 원 이상. 상단에서 2,000억 원 이상만 볼 수도 있습니다.</li>
@@ -157,7 +183,8 @@ td.r,th.r{text-align:right}
   <nav class="navb" role="tablist">
     <button role="tab" data-tab="calendar" aria-selected="true">달력</button>
     <button role="tab" data-tab="stocks" aria-selected="false">종목</button>
-    <button role="tab" data-tab="guide" aria-selected="false">기준</button>
+    <button role="tab" data-tab="sectors" aria-selected="false">업종</button>
+      <button role="tab" data-tab="guide" aria-selected="false">기준</button>
   </nav>
 </div>
 
@@ -171,19 +198,25 @@ const eok = (v) => v >= 10000 ? (v / 10000).toFixed(1) + '조' : Math.round(v).t
 const md = (d) => `${+d.slice(4, 6)}/${+d.slice(6)}`;
 const store = {get(k, f) { try { return JSON.parse(localStorage.getItem(k)) ?? f; } catch (e) { return f; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }};
 
-const S = {tier: 1000, tab: 'calendar', day: null, stock: null, types: new Set(['A', 'B', 'C', 'D']), order: 'special', q: '', stars: new Set(store.get('kr-stars', []))};
+const CLS = {S: ['업종 동반', 'cS'], P: ['부분 동반', 'cP'], I: ['개별 이슈', 'cI'], N: ['비교 어려움', 'cN']};
+const ctag = (e) => `<span class="ct ${CLS[e[5]][1]}">${CLS[e[5]][0]}${e[5] !== 'N' ? ` ${e[7]}/${e[6]}` : ''}</span>`;
+const secStrong = (st, kr) => st[4] > Math.max(kr, 0) && st[2] / st[1] >= 0.4;
+const S = {cls: 'all', sector: null, tier: 1000, tab: 'calendar', day: null, stock: null, types: new Set(['A', 'B', 'C', 'D']), order: 'special', q: '', stars: new Set(store.get('kr-stars', []))};
 let DATA = null, DAYS = [], DAYMAP = {}, EV = [];
 
 const $ = (id) => document.getElementById(id);
 const stamp = (f, n) => `<span class="st s${f}">${TYPES.find((t) => t[0] === f)[1]}${n != null ? ' ' + n : ''}</span>`;
 
 function events() { return DATA.events.filter((e) => e[4] >= S.tier); }
+let EVK = new Map();
+const e5 = (code, d) => EVK.get(d + code)[5];
 function agg() {
   const m = new Map();
   for (const [d, code, f, r, v] of EV) {
-    const o = m.get(code) || {code, A: 0, B: 0, C: 0, D: 0, days: new Map(), special: 0, total: 0};
+    const o = m.get(code) || {code, A: 0, B: 0, C: 0, D: 0, cS: 0, cP: 0, cI: 0, cN: 0, days: new Map(), special: 0, total: 0};
     for (const ch of f) o[ch]++;
-    o.days.set(d, {f, r, v});
+    o['c' + e5(code, d)]++;
+    o.days.set(d, {f, r, v, e: EVK.get(d + code)});
     m.set(code, o);
   }
   for (const o of m.values()) {
@@ -206,7 +239,9 @@ function renderSummary() {
     <div><b>${A.size}종목</b><span>한 번 이상 강세 · 특이 강세 ${sp}종목</span></div>
     <div><b>${EV.length}건</b><span>강세 기록 (거래대금 ${S.tier.toLocaleString()}억+)</span></div>`;
   const top = [...A.values()].sort((a, b) => b.special - a.special || b.total - a.total).slice(0, 6);
-  $('topchips').innerHTML = '특이 강세가 가장 잦은 종목 ' + top.map((o) => `<button class="chip" data-code="${esc(o.code)}">${esc(DATA.stocks[o.code][0])} ${o.special}회</button>`).join('');
+  const spE = EV.filter((e) => /[ABC]/.test(e[2]));
+  const sh = (c) => spE.length ? Math.round(spE.filter((e) => e[5] === c).length / spE.length * 100) : 0;
+  $('topchips').innerHTML = `<span style="width:100%">특이 강세 ${spE.length}건 중 업종 동반 ${sh('S')}% · 부분 동반 ${sh('P')}% · 개별 이슈 ${sh('I')}% · 비교 어려움 ${sh('N')}%</span>` + '특이 강세가 가장 잦은 종목 ' + top.map((o) => `<button class="chip" data-code="${esc(o.code)}">${esc(DATA.stocks[o.code][0])} ${o.special}회</button>`).join('');
 }
 
 function renderCalendar() {
@@ -246,7 +281,7 @@ function renderCalendar() {
 function renderDay() {
   const k = DAYMAP[S.day];
   if (!k) { $('day').innerHTML = '<p class="note">달력에서 날짜를 고르세요.</p>'; return; }
-  const ev = EV.filter((e) => e[0] === S.day && [...e[2]].some((ch) => S.types.has(ch)))
+  const ev = EV.filter((e) => e[0] === S.day && [...e[2]].some((ch) => S.types.has(ch)) && (S.cls === 'all' || e[5] === S.cls))
     .sort((a, b) => b[2].replace('D', '').length - a[2].replace('D', '').length || b[4] - a[4]);
   const wdn = '일월화수목금토'[new Date(+S.day.slice(0, 4), +S.day.slice(4, 6) - 1, +S.day.slice(6)).getDay()];
   const tags = [];
@@ -259,12 +294,76 @@ function renderDay() {
     <div class="dh"><h3>${+S.day.slice(4, 6)}월 ${+S.day.slice(6)}일 (${wdn})</h3><span>코스피 <b>${k.c.toLocaleString('ko-KR', {maximumFractionDigits: 2})}</b> <b class="${cls(k.r)}">${pct(k.r)}</b></span></div>
     <div class="kbox">${tags.map((t) => `<span class="tag">${esc(t)}</span>`).join('')}</div>
     <div class="flt">${TYPES.map(([f, n]) => `<button data-type="${f}" aria-pressed="${S.types.has(f)}"><i style="background:var(--${f})"></i>${n} ${cnt[f] || 0}</button>`).join('')}</div>
-    ${ev.length ? ev.map(([d, code, f, r, v]) => {
+    <div class="flt">${[['all', '업종 구분 전체'], ['S', '업종 동반'], ['P', '부분 동반'], ['I', '개별 이슈']].map(([c, n]) => `<button data-cls="${c}" aria-pressed="${S.cls === c}">${n}${c !== 'all' ? ' ' + allEv.filter((e) => e[5] === c).length : ''}</button>`).join('')}</div>
+    ${daySectors(k, allEv)}
+    ${ev.length ? ev.map((e) => {
+      const [d, code, f, r, v] = e;
       const nm = DATA.stocks[code];
       const multi = f.replace('D', '').length >= 2;
-      return `<button class="row" data-code="${esc(code)}"><div><div class="nm">${esc(nm[0])}${multi ? '<span class="multi">복합</span>' : ''}${[...f].map((ch) => stamp(ch)).join('')}</div><div class="sec">${esc(nm[1])}</div></div>
+      return `<button class="row" data-code="${esc(code)}"><div><div class="nm">${esc(nm[0])}${multi ? '<span class="multi">복합</span>' : ''}${[...f].map((ch) => stamp(ch)).join('')}</div><div class="sec">${esc(nm[1])} ${ctag(e)}${e[9] === 1 ? ' <span class="lead">업종 대장</span>' : ''}</div></div>
         <div class="rt"><span class="${cls(r)}">${pct(r)}</span><small>코스피 대비 ${(r - k.r > 0 ? '+' : '') + (r - k.r).toFixed(2)}%p · ${eok(v)}</small></div></button>`;
     }).join('') : `<div class="empty">${allEv.length ? '고른 유형에 해당하는 종목이 없습니다.' : `거래대금 ${S.tier.toLocaleString()}억 이상 중 코스피보다 강했던 종목이 없는 날입니다.`}</div>`}`;
+}
+
+function daySectors(k, allEv) {
+  const sd = (DATA.sector_days[S.day] || []).slice().sort((a, b) => b[4] - a[4]);
+  const bySec = {};
+  for (const e of allEv) (bySec[DATA.stocks[e[1]][1]] ||= []).push(DATA.stocks[e[1]][0]);
+  const withSig = sd.filter((x) => bySec[DATA.sectors[x[0]]]);
+  const others = sd.filter((x) => !bySec[DATA.sectors[x[0]]] && secStrong(x, k.r)).slice(0, 3);
+  const row = (x) => `<button class="sr" data-sector="${x[0]}"><span>${esc(DATA.sectors[x[0]])}${secStrong(x, k.r) ? ' <span class="ct cS">업종 강세</span>' : ''}</span>
+    <span class="bt" title="함께 강했던 종목 비율"><i style="width:${x[2] / x[1] * 100}%"></i></span>
+    <b class="${cls(x[4])}">${pct(x[4])} <span style="color:var(--mute);font-weight:400">${x[2]}/${x[1]}</span></b>
+    ${bySec[DATA.sectors[x[0]]] ? `<span class="nm2">강세: ${bySec[DATA.sectors[x[0]]].map(esc).join(', ')}</span>` : ''}</button>`;
+  if (!withSig.length && !others.length) return '';
+  return `<div class="secblk"><h4>업종 흐름 <span class="note">가중 등락률 · 함께 강한 종목/전체</span></h4>${withSig.map(row).join('')}${others.length ? `<div class="note" style="margin-top:8px">신호 종목은 없지만 강했던 업종</div>${others.map(row).join('')}` : ''}</div>`;
+}
+
+function secAgg() {
+  const m = new Map();
+  for (const day of DAYS) {
+    for (const x of DATA.sector_days[day.d] || []) {
+      const o = m.get(x[0]) || {i: x[0], strong: 0, downStrong: 0, sum: 0, n: 0, days: new Map(), ev: []};
+      const st = secStrong(x, day.r);
+      o.strong += st; o.downStrong += st && day.r < 0; o.sum += x[4] - day.r; o.n++;
+      o.days.set(day.d, {x, st});
+      m.set(x[0], o);
+    }
+  }
+  const idx = Object.fromEntries(DATA.sectors.map((n, i) => [n, i]));
+  for (const e of EV) { const o = m.get(idx[DATA.stocks[e[1]][1]]); if (o) o.ev.push(e); }
+  return m;
+}
+
+function renderSectors() {
+  const A = [...secAgg().values()].filter((o) => o.n >= DAYS.length * 0.5).sort((a, b) => b.strong - a.strong || b.ev.length - a.ev.length);
+  if (S.sector == null && A.length) S.sector = A[0].i;
+  $('seclist').innerHTML = A.map((o) => {
+    const cells = DAYS.map((d) => { const x = o.days.get(d.d); return x ? (x.st ? 'var(--A)' : x.x[4] > d.r ? 'color-mix(in srgb,var(--A) 30%,var(--line))' : '') : ''; });
+    const sp = o.ev.filter((e) => /[ABC]/.test(e[2])).length;
+    return `<div class="srow${o.i === S.sector ? ' sel' : ''}" style="grid-template-columns:minmax(0,1fr) auto"><button data-sector="${o.i}" style="text-align:left"><div style="font-weight:600">${esc(DATA.sectors[o.i])}</div>
+      <div class="strip" style="grid-template-columns:repeat(${DAYS.length},minmax(0,1fr))">${cells.map((c) => `<i${c ? ` style="background:${c}"` : ''}></i>`).join('')}</div></button>
+      <div style="text-align:right;font-variant-numeric:tabular-nums"><b>${o.strong}일</b><div class="note">하락일 ${o.downStrong} · 신호 ${o.ev.length}</div></div></div>`;
+  }).join('');
+  renderSector();
+}
+
+function renderSector() {
+  const o = secAgg().get(+S.sector);
+  if (!o) { $('secdet').innerHTML = '<p class="note">업종을 고르세요.</p>'; return; }
+  const name = DATA.sectors[o.i];
+  const downDays = DAYS.filter((d) => d.r < 0).length;
+  const byStock = new Map();
+  for (const e of o.ev) { const s = byStock.get(e[1]) || {code: e[1], n: 0, sp: 0, S: 0, P: 0, I: 0, N: 0}; s.n++; s.sp += /[ABC]/.test(e[2]); s[e[5]]++; byStock.set(e[1], s); }
+  const stocks = [...byStock.values()].sort((a, b) => b.sp - a.sp || b.n - a.n);
+  const solo = o.ev.filter((e) => e[5] === 'I').length, tog = o.ev.filter((e) => e[5] === 'S').length;
+  const verdict = !o.ev.length ? '이 기간 거래대금 기준을 넘는 강세 신호가 없었습니다.' : tog >= solo * 2 ? '강세 신호 대부분이 업종 전체와 함께 나왔습니다. 업종 흐름을 탄 강세입니다.' : solo > tog ? '업종보다 개별 종목 재료로 오른 경우가 많았습니다.' : '업종 동반과 개별 강세가 섞여 있습니다.';
+  const recent = [...o.days.entries()].filter(([, v]) => v.st).sort((a, b) => b[0] < a[0] ? -1 : 1).slice(0, 12);
+  $('secdet').innerHTML = `<div class="dh"><h3>${esc(name)}</h3><span class="note">평균 초과 ${(o.sum / o.n > 0 ? '+' : '') + (o.sum / o.n).toFixed(2)}%p/일</span></div>
+    <p style="margin:10px 0 0">${DAYS.length}거래일 중 업종 강세일이 <b>${o.strong}일</b>이었고, 코스피 하락일 ${downDays}일 중 <b>${o.downStrong}일</b>은 업종이 오히려 강했습니다. ${verdict}</p>
+    <div class="typegrid"><div><b>${o.ev.length}</b><span>강세 신호</span></div><div><b>${tog}</b><span>업종 동반</span></div><div><b>${o.ev.filter((e) => e[5] === 'P').length}</b><span>부분 동반</span></div><div><b style="color:var(--A)">${solo}</b><span>개별 이슈</span></div></div>
+    ${stocks.length ? `<h4 style="margin:6px 0">강세 종목</h4><div class="scroll"><table><thead><tr><th>종목</th><th class="r">특이/전체</th><th class="r">동반</th><th class="r">개별</th></tr></thead><tbody>${stocks.map((s) => `<tr><td><button data-code="${esc(s.code)}" style="text-decoration:underline;text-underline-offset:3px">${esc(DATA.stocks[s.code][0])}</button></td><td class="r">${s.sp}/${s.n}</td><td class="r">${s.S}</td><td class="r">${s.I}</td></tr>`).join('')}</tbody></table></div>` : ''}
+    ${recent.length ? `<h4 style="margin:14px 0 6px">최근 업종 강세일</h4><div class="scroll"><table><thead><tr><th>날짜</th><th class="r">업종</th><th class="r">코스피</th><th class="r">함께 강함</th></tr></thead><tbody>${recent.map(([d, v]) => `<tr><td><button data-day="${d}" style="text-decoration:underline;text-underline-offset:3px">${md(d)}</button></td><td class="r ${cls(v.x[4])}">${pct(v.x[4])}</td><td class="r ${cls(DAYMAP[d].r)}">${pct(DAYMAP[d].r)}</td><td class="r">${v.x[2]}/${v.x[1]}</td></tr>`).join('')}</tbody></table></div>` : ''}`;
 }
 
 function renderStocks() {
@@ -299,27 +398,29 @@ function renderStock(A) {
     <div class="dh"><h3>${esc(nm[0])}</h3><span class="sec" style="color:var(--mute)">${esc(nm[1])} · ${esc(o.code)}</span></div>
     <p style="margin:10px 0 0">최근 ${DAYS.length}거래일 중 <b>${o.total}일</b> 코스피보다 강했고, 그중 지수가 약한 날 버틴 특이 강세가 <b>${o.special}일</b>입니다. 코스피 하락일 ${downDays}일 중 ${o.A}일은 거꾸로 올랐습니다.</p>
     <div class="typegrid">${TYPES.map(([f, n]) => `<div><b style="color:var(--${f})">${o[f]}</b><span>${n}</span></div>`).join('')}</div>
-    <div class="scroll"><table><thead><tr><th>날짜</th><th>신호</th><th class="r">종목</th><th class="r">코스피</th><th class="r">거래대금</th></tr></thead><tbody>
-    ${rows.map(([d, x]) => `<tr><td><button data-day="${d}" style="text-decoration:underline;text-underline-offset:3px">${md(d)}</button></td><td>${[...x.f].map((ch) => stamp(ch)).join(' ')}</td><td class="r ${cls(x.r)}">${pct(x.r)}</td><td class="r ${cls(DAYMAP[d].r)}">${pct(DAYMAP[d].r)}</td><td class="r">${eok(x.v)}</td></tr>`).join('')}
+    <p style="margin:0 0 12px">업종으로 보면 <span class="ct cS">업종 동반</span> ${o.cS}일, <span class="ct cP">부분 동반</span> ${o.cP}일, <span class="ct cI">개별 이슈</span> ${o.cI}일${o.cN ? `, <span class="ct cN">비교 어려움</span> ${o.cN}일` : ''}입니다. ${o.cN >= o.total / 2 ? '비교할 동종 종목이 적은 업종입니다.' : o.cI > o.cS ? '업종이 약할 때 혼자 오른 날이 많아, 개별 재료형 강세에 가깝습니다.' : o.cS >= (o.cP + o.cI) ? '대부분 업종과 함께 오른 날이라, 업종 흐름을 탄 강세에 가깝습니다.' : '업종 동반과 개별 강세가 섞여 있습니다.'}</p>
+    <div class="scroll"><table><thead><tr><th>날짜</th><th>신호</th><th>업종</th><th class="r">종목</th><th class="r">코스피</th><th class="r">거래대금</th></tr></thead><tbody>
+    ${rows.map(([d, x]) => `<tr><td><button data-day="${d}" style="text-decoration:underline;text-underline-offset:3px">${md(d)}</button></td><td>${[...x.f].map((ch) => stamp(ch)).join(' ')}</td><td>${ctag(x.e)}</td><td class="r ${cls(x.r)}">${pct(x.r)}</td><td class="r ${cls(DAYMAP[d].r)}">${pct(DAYMAP[d].r)}</td><td class="r">${eok(x.v)}</td></tr>`).join('')}
     </tbody></table></div>`;
 }
 
 function setTab(t) {
   S.tab = t;
-  for (const id of ['calendar', 'stocks', 'guide']) $('v-' + id).hidden = id !== t;
+  for (const id of ['calendar', 'stocks', 'sectors', 'guide']) $('v-' + id).hidden = id !== t;
   document.querySelectorAll('[data-tab]').forEach((b) => b.setAttribute('aria-selected', b.dataset.tab === t));
   if (location.hash !== '#' + t) history.replaceState(null, '', '#' + t);
 }
 
 function renderAll() {
   EV = events();
+  EVK = new Map(EV.map((e) => [e[0] + e[1], e]));
   $('t1000').setAttribute('aria-pressed', S.tier === 1000);
   $('t2000').setAttribute('aria-pressed', S.tier === 2000);
-  renderSummary(); renderCalendar(); renderDay(); renderStocks();
+  renderSummary(); renderCalendar(); renderDay(); renderStocks(); renderSectors();
 }
 
 document.addEventListener('click', (e) => {
-  const t = e.target.closest('[data-tab],[data-day],[data-code],[data-type],[data-star],#t1000,#t2000,#o-special,#o-all,#o-star');
+  const t = e.target.closest('[data-tab],[data-day],[data-code],[data-type],[data-cls],[data-sector],[data-star],#t1000,#t2000,#o-special,#o-all,#o-star');
   if (!t) return;
   if (t.dataset.tab) return setTab(t.dataset.tab);
   if (t.dataset.star) {
@@ -330,6 +431,8 @@ document.addEventListener('click', (e) => {
   }
   if (t.dataset.day) { S.day = t.dataset.day; setTab('calendar'); renderCalendar(); renderDay(); if (innerWidth <= 820) $('day').scrollIntoView({behavior: 'smooth', block: 'start'}); return; }
   if (t.dataset.code) { S.stock = t.dataset.code; setTab('stocks'); renderStocks(); if (innerWidth <= 820) $('sdet').scrollIntoView({behavior: 'smooth', block: 'start'}); return; }
+  if (t.dataset.cls) { S.cls = t.dataset.cls; return renderDay(); }
+  if (t.dataset.sector != null) { S.sector = +t.dataset.sector; setTab('sectors'); renderSectors(); if (innerWidth <= 820) $('secdet').scrollIntoView({behavior: 'smooth', block: 'start'}); return; }
   if (t.dataset.type) { const f = t.dataset.type; S.types.has(f) ? S.types.delete(f) : S.types.add(f); return renderDay(); }
   if (t.id === 't1000' || t.id === 't2000') { S.tier = t.id === 't1000' ? 1000 : 2000; return renderAll(); }
   if (t.id.startsWith('o-')) {
@@ -339,18 +442,19 @@ document.addEventListener('click', (e) => {
   }
 });
 $('q').addEventListener('input', (e) => { S.q = e.target.value; renderStocks(); });
-addEventListener('hashchange', () => { const h = location.hash.slice(1); if (['calendar', 'stocks', 'guide'].includes(h)) setTab(h); });
+addEventListener('hashchange', () => { const h = location.hash.slice(1); if (['calendar', 'stocks', 'sectors', 'guide'].includes(h)) setTab(h); });
 
 fetch('signals.json').then((r) => r.json()).then((d) => {
   DATA = d; DAYS = d.days; DAYMAP = Object.fromEntries(DAYS.map((x) => [x.d, x]));
   S.day = DAYS[DAYS.length - 1].d;
   EV = events();
+  EVK = new Map(EV.map((e) => [e[0] + e[1], e]));
   const A = agg();
   S.stock = [...A.values()].sort((a, b) => b.special - a.special || b.total - a.total)[0]?.code || null;
   $('gen').textContent = `데이터 생성: ${d.generated.replace('T', ' ')} KST`;
   renderAll();
   const h = location.hash.slice(1);
-  setTab(['calendar', 'stocks', 'guide'].includes(h) ? h : 'calendar');
+  setTab(['calendar', 'stocks', 'sectors', 'guide'].includes(h) ? h : 'calendar');
 }).catch(() => { $('cal').innerHTML = '<p class="note">데이터를 불러오지 못했습니다. 잠시 후 새로고침해 주세요.</p>'; });
 }
 </script>
