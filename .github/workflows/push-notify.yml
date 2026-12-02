@@ -1,18 +1,31 @@
-name: 장마감 브리핑 알림
+name: 웹앱 배포와 장마감 알림
 
 on:
   push:
     branches: [main]
-    paths: [docs/signals.json]
+    paths: ['docs/**']
   workflow_dispatch:
 
 jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - name: docs/ 를 gh-pages 브랜치로 배포
+        uses: peaceiris/actions-gh-pages@v4
+        with:
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+          publish_dir: ./docs
+          force_orphan: true
+
   notify:
+    needs: deploy
     runs-on: ubuntu-latest
     steps:
-      - name: 웹앱 사이트 배포 대기
-        if: github.event_name == 'push'
-        run: sleep 150
+      - name: 사이트 반영 대기
+        run: sleep 90
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
