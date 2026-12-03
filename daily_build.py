@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""매일 15:50 실행용: 당일 국장 데이터 → 리포트·이력·대시보드 CSV·블로그 데이터.
+"""매일 17:30 실행용: 당일 국장 데이터 → 리포트·이력·대시보드 CSV·블로그 데이터.
 
 사용: python3 daily_build.py [YYYYMMDD]
 끝나면 build/YYYYMMDD/facts.json 에 블로그 글을 쓸 사실 요약을 남긴다.

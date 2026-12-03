@@ -139,7 +139,7 @@ def kr_today_regular(listing, date):
         prev = now_c - chg
         close, vol = now_c, now_v
         try:
-            xml = get(f"https://fchart.stock.naver.com/sise.nhn?symbol={s['itemCode']}&timeframe=minute&count=500&requestType=0").decode("euc-kr", "replace")
+            xml = get(f"https://fchart.stock.naver.com/sise.nhn?symbol={s['itemCode']}&timeframe=minute&count=900&requestType=0").decode("euc-kr", "replace")
             bars = [b.split("|") for b in re.findall(r'data="([^"]+)"', xml)]
             bars = [b for b in bars if b[0].startswith(date) and b[0] <= cut and b[4] != "null"]
             if bars:
