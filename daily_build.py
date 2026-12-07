@@ -11,7 +11,10 @@ import market_report as m
 
 ROOT = Path(__file__).parent
 today = sys.argv[1] if len(sys.argv) > 1 else dt.datetime.now(m.KST).strftime("%Y%m%d")
-idx = m.fchart("KOSPI", 3)
+import os
+if len(sys.argv) > 1 and today != dt.datetime.now(m.KST).strftime("%Y%m%d"):
+    os.environ["TARGET_DATE"] = today  # kr_history 하위 프로세스에 전달
+idx = m.fchart("KOSPI", 10)
 if today not in idx:
     print("HOLIDAY", today)
     sys.exit(3)
@@ -39,7 +42,7 @@ with open(D / "kr_daily.csv", "w", newline="") as f:
     w = csv.writer(f); w.writerow(["date","kospi","kospi_ret","universe","up","beat","strong","strong_value_eok","total_value_eok","value_basis"])
     for x in H:
         w.writerow([d(x["date"]), round(x["kospi"],2), round(x["kospi_ret"],2), x["universe"], x["up"], x["beat"], x["strong"],
-                    round(x["strong_value"]/1e8), round(x["total_value"]/1e8), "추정" if x["estimated"] else "실제"])
+                    round(x["strong_value"]/1e8), round(x["total_value"]/1e8), "실제" if not x["estimated"] else ("추정(종가는 정규장)" if x.get("regular") else "추정")])
 with open(D / "kr_top20.csv", "w", newline="") as f:
     w = csv.writer(f); w.writerow(["date","rank","code","name","sector","close","ret","excess","value_eok","streak"])
     for x in H:

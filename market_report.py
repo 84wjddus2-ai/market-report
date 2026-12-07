@@ -156,6 +156,18 @@ def kr_today_regular(listing, date):
         return [r for r in ex.map(one, listing) if r]
 
 
+def regular_closes(code, dates, count=2000):
+    """분봉에서 날짜별 정규장(15:30) 종가와 누적 거래량 → {날짜: (종가, 거래량)}"""
+    xml = get(f"https://fchart.stock.naver.com/sise.nhn?symbol={code}&timeframe=minute&count={count}&requestType=0").decode("euc-kr", "replace")
+    bars = [b.split("|") for b in re.findall(r'data="([^"]+)"', xml)]
+    out = {}
+    for d in dates:
+        bs = [b for b in bars if b[0].startswith(d) and b[0] <= d + "1530" and b[4] != "null"]
+        if bs:
+            out[d] = (float(bs[-1][4]), float(bs[-1][5]))
+    return out
+
+
 def pick_strong(rows, idx_ret):
     """기본: 지수 등락률 초과. 보조조건: 등락률 > 0 (하락장에서 '덜 빠진' 종목 제외)."""
     beat = [r for r in rows if r["ret"] is not None and r["ret"] > idx_ret]

@@ -7,6 +7,13 @@
 - 강세 일지 웹앱(홈 화면 설치용): https://84wjddus2-ai.github.io/market-report/ (`docs/`, `build_pwa.py`로 생성)
 - 블로그(`blog/`)는 2026-12-01 이후 만들지 않습니다.
 
+## 0. 빠진 날 채우기
+예약이 실행되지 못한 날이 있으면, 다음 실행 전에 그날을 먼저 정규장 기준으로 채웁니다:
+```bash
+python3 daily_build.py YYYYMMDD && TARGET_DATE=YYYYMMDD python3 signals.py && python3 build_pwa.py
+```
+(분봉 15:30 정규장 종가 사용. 최근 며칠 이내 날짜만 가능)
+
 ## 1. 데이터 계산
 ```bash
 python3 daily_build.py            # 오늘 날짜 (KST)

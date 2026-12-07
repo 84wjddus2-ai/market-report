@@ -7,17 +7,28 @@ from pathlib import Path
 import market_report as m
 
 N = int(sys.argv[1]) if len(sys.argv) > 1 else 20
-idx = m.fchart("KOSPI", N + 1)
-days = sorted(idx)[-N - 1:]
+import os
+TARGET = os.environ.get("TARGET_DATE")  # 지난 날짜를 마지막 날로 다시 계산할 때
+idx = m.fchart("KOSPI", N + 15)
+days = [d for d in sorted(idx) if not TARGET or d <= TARGET][-N - 1:]
 dates = days[1:]
 listing = m.kr_listing()
 sectors = m.kr_sector_map()
 today = dt.datetime.now(m.KST).strftime("%Y%m%d")
 live = dt.datetime.now(m.KST).time() >= dt.time(15, 31)
+if TARGET and TARGET != today:
+    today, live = TARGET, False
 
 def chart(s):
     try:
-        return s, m.fchart(s["itemCode"], N + 5)
+        c = m.fchart(s["itemCode"], N + 20)
+        if TARGET and TARGET in c:  # 지정일은 분봉 15:30 정규장 종가로 보정
+            prev = max(d for d in c if d < TARGET)
+            rc = m.regular_closes(s["itemCode"], [prev, TARGET])
+            if TARGET in rc and prev in rc:
+                c[TARGET] = dict(c[TARGET], c=rc[TARGET][0], v=rc[TARGET][1], reg=True)
+                c[prev] = dict(c[prev], c=rc[prev][0])
+        return s, c
     except Exception:
         return s, None
 
@@ -27,7 +38,7 @@ today_rows = {r["code"]: r for r in m.kr_today_regular(listing, today)} if (toda
 # 이전 실행에서 저장한 '실제' 값(장 마감 직후 계산분)은 재계산하지 않고 유지
 hist_path = Path("reports/kr_history.json")
 kept = {d["date"]: d for d in json.loads(hist_path.read_text())} if hist_path.exists() else {}
-kept = {k: v for k, v in kept.items() if not v.get("estimated") and k != today}
+kept = {k: v for k, v in kept.items() if (not v.get("estimated") or v.get("regular")) and k != today}
 
 out = []
 for i, d in enumerate(dates):
@@ -60,7 +71,7 @@ for i, d in enumerate(dates):
         secval[r["sector"]] = secval.get(r["sector"], 0) + r["value"]
     out.append(dict(
         date=d, kospi=idx[d]["c"], kospi_ret=round(k_ret, 3), universe=len(rows), up=up,
-        beat=len(beat), strong=len(strong), estimated=not (d == today and live),
+        beat=len(beat), strong=len(strong), estimated=not (d == today and live), regular=bool(TARGET and d == TARGET),
         total_value=sum(r["value"] for r in rows), strong_value=sum(r["value"] for r in strong),
         sector_value={k: v for k, v in sorted(secval.items(), key=lambda x: -x[1])},
         top=[{k: (round(v, 3) if isinstance(v, float) else v) for k, v in r.items()} for r in strong[:20]],

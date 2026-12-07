@@ -561,7 +561,7 @@ box.addEventListener('click', async (e) => {
 // 앱을 열면 아이콘 알림 표시를 지운다
 const clearBadge = () => { try { navigator.clearAppBadge && navigator.clearAppBadge(); } catch (e) {} };
 clearBadge(); addEventListener('visibilitychange', () => { if (!document.hidden) clearBadge(); });
-if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js?v=202612032217').then(refresh).catch(() => {});
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js?v=202612070150').then(refresh).catch(() => {});
 else refresh();
 }
 </script>

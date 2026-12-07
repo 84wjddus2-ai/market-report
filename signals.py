@@ -28,7 +28,9 @@ COUNT = 120
 
 k = m.fchart("KOSPI", COUNT)
 kd = sorted(k)
-days = [d for d in kd if d >= start]
+import os
+TARGET = os.environ.get("TARGET_DATE")
+days = [d for d in kd if d >= start and (not TARGET or d <= TARGET)]
 listing = m.kr_listing()
 sectors = m.kr_sector_map()
 
@@ -41,7 +43,14 @@ if today in k and dt.datetime.now(m.KST).time() >= dt.time(15, 31):
 
 def chart(s):
     try:
-        return s, m.fchart(s["itemCode"], COUNT)
+        c = m.fchart(s["itemCode"], COUNT)
+        if TARGET and TARGET in c:
+            prev = max(d for d in c if d < TARGET)
+            rc = m.regular_closes(s["itemCode"], [prev, TARGET])
+            if TARGET in rc and prev in rc:
+                c[TARGET] = dict(c[TARGET], c=rc[TARGET][0], v=rc[TARGET][1])
+                c[prev] = dict(c[prev], c=rc[prev][0])
+        return s, c
     except Exception:
         return s, None
 
