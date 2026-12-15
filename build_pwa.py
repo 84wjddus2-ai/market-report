@@ -93,6 +93,7 @@ else refresh();
 """
 (DOCS / "index.html").write_text(head + body + tail, encoding="utf-8")
 shutil.copy(APP / "signals.json", DOCS / "signals.json")
+shutil.copy(APP / "stocks.json", DOCS / "stocks.json")
 
 manifest = {
     "name": "강세 일지",

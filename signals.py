@@ -95,23 +95,24 @@ for s, c in charts:
             ret = (cur["c"] / pv["c"] - 1) * 100
             val = (cur["o"] + cur["h"] + cur["l"] + cur["c"]) / 4 * cur["v"]
         kx = KDAY[d]
-        flags = ""
-        if val >= MIN_VALUE:
-            if kx["r"] < 0 and ret > 0:
-                flags += "A"
-            if kx["pbear"] and not kx["prec"] and pv["c"] < pv["o"] and cur["c"] >= pv["o"] and ret > kx["r"]:
-                flags += "B"
-            prior = [c[x]["h"] for x in cd[max(0, i - LOOKBACK):i]]
-            if not kx["brk"] and len(prior) >= LOOKBACK and cur["c"] > max(prior):
-                flags += "C"
-            if kx["r"] > 0 and ret >= kx["r"] + D_EXCESS:
-                flags += "D"
-        rows[d].append(dict(code=code, name=s["stockName"], sec=sec, ret=ret, val=val, flags=flags))
+        fa = ""  # 거래대금과 무관한 신호 (종목 검색 브리핑용)
+        if kx["r"] < 0 and ret > 0:
+            fa += "A"
+        if kx["pbear"] and not kx["prec"] and pv["c"] < pv["o"] and cur["c"] >= pv["o"] and ret > kx["r"]:
+            fa += "B"
+        prior = [c[x]["h"] for x in cd[max(0, i - LOOKBACK):i]]
+        if not kx["brk"] and len(prior) >= LOOKBACK and cur["c"] > max(prior):
+            fa += "C"
+        if kx["r"] > 0 and ret >= kx["r"] + D_EXCESS:
+            fa += "D"
+        flags = fa if val >= MIN_VALUE else ""
+        rows[d].append(dict(code=code, name=s["stockName"], sec=sec, ret=ret, val=val, flags=flags, fa=fa))
 
 # 업종 분석: 강세 = 코스피보다 높고 0%보다 큰 등락 (일일 리포트와 같은 정의)
 SEC_LIST = sorted({r["sec"] for d in days for r in rows[d] if r["sec"] != "-"})
 SIDX = {n: i for i, n in enumerate(SEC_LIST)}
 sector_days = {}
+ALL, DI = {}, {d: i for i, d in enumerate(days)}
 for d in days:
     kr = KDAY[d]["r"]
     bar = max(kr, 0)
@@ -130,7 +131,10 @@ for d in days:
                       round(vw, 2), round(rets[len(rets) // 2], 2), round(tv / 1e8)])
     sector_days[d] = stats
     for r in rows[d]:
-        if not r["flags"]:
+        al = ALL.setdefault(r["code"], [r["name"], r["sec"], [None] * len(days), [0] * len(days), [""] * len(days), ["-"] * len(days)])
+        di = DI[d]
+        al[2][di], al[3][di], al[4][di] = round(r["ret"], 2), round(r["val"] / 1e8), r["fa"]
+        if not r["fa"] and r["ret"] <= kr:
             continue
         peers = [x for x in by.get(r["sec"], []) if x["code"] != r["code"]]
         if len(peers) < 3:
@@ -147,6 +151,9 @@ for d in days:
                 cls = "I"
             else:
                 cls = "P"
+        al[5][di] = cls
+        if not r["flags"]:
+            continue
         rank = 1 + sum(x["val"] > r["val"] for x in by.get(r["sec"], []))
         events.append([d, r["code"], r["flags"], round(r["ret"], 2), round(r["val"] / 1e8), cls, n, ns,
                        None if pvw is None else round(pvw, 2), rank])
@@ -159,6 +166,11 @@ out = dict(
     sectors=SEC_LIST, sector_days=sector_days, peer_min_eok=PEER_MIN / 1e8)
 Path("app").mkdir(exist_ok=True)
 Path("app/signals.json").write_text(json.dumps(out, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+# 종목 검색용: 코스피 전 종목의 일별 등락·거래대금·신호·업종 구분
+Path("app/stocks.json").write_text(json.dumps(dict(
+    generated=out["generated"], days=days, kr=[KDAY[d]["r"] for d in days], kc=[KDAY[d]["c"] for d in days],
+    s={k: [v[0], v[1], v[2], v[3], "|".join(v[4]), "".join(v[5])] for k, v in ALL.items()}),
+    ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
 from collections import Counter
 cnt = Counter(f for e in events for f in e[2])
 print(f"{days[0]}~{days[-1]} {len(days)}일, 이벤트 {len(events)}건, 종목 {len(stocks)}개, 유형 {dict(cnt)}, 업종분류 {dict(Counter(e[5] for e in events))}")

@@ -22,6 +22,8 @@ jobs:
 
   notify:
     needs: deploy
+    # 매일 브리핑 커밋(또는 수동 실행)일 때만 휴대폰 알림
+    if: github.event_name == 'workflow_dispatch' || startsWith(github.event.head_commit.message, 'Daily KOSPI report')
     runs-on: ubuntu-latest
     steps:
       - name: 사이트 반영 대기
