@@ -38,6 +38,12 @@ python3 signals.py                # 최근 3개월, 거래대금 1,000억+ 신�
 3. `app/signals.json`에서 오늘 날짜의 신호를 세어 알림에 씁니다. 유형별 건수와, 역행·음봉회복·전고점 중 두 개 이상 겹친 종목입니다.
 4. 이벤트 6번째 값(업종 분류: S 업종 동반, P 부분 동반, I 개별 이슈, N 비교 어려움)도 알림에 씁니다. `sector_days`에서 '업종 강세'(가중 등락률 > max(코스피,0) 이고 함께 강한 종목 비율 ≥ 40%)인 업종 이름을 함께 적습니다.
 
+## 3-1. 수급 테마·대장주
+```bash
+python3 themes.py && python3 build_pwa.py   # 약 6분, app/themes.json·reports/themes_YYYYMMDD.md
+```
+앱 재게시 files에 `themes.json`도 넣습니다: `{"signals.json": "app/signals.json", "stocks.json": "app/stocks.json", "themes.json": "app/themes.json"}`.
+
 ## 4. 저장소 반영
 ```bash
 git add -A && git commit -m "Daily KOSPI report YYYY-MM-DD" && git push origin main

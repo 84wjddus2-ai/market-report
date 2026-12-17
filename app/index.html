@@ -118,6 +118,18 @@ td.r,th.r{text-align:right}
 .blist li{margin:4px 0}
 .bfig svg{display:block;width:100%}
 .bfig text{font-size:12px;fill:var(--mute);paint-order:stroke;stroke:var(--bg);stroke-width:3px}
+.thgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:12px}
+.thc{border:1px solid var(--line);border-radius:12px;padding:14px}
+.thc h4{margin:0;font-size:17px;display:flex;justify-content:space-between;gap:8px;align-items:baseline}
+.thc .rk{color:var(--A);font-weight:700;margin-right:6px}
+.thm{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:10px 0;font-size:12px;color:var(--mute)}
+.thm b{display:block;font-size:15px;color:var(--ink);font-variant-numeric:tabular-nums}
+.inbar{height:8px;border-radius:4px;background:var(--soft);overflow:hidden;margin:2px 0 8px}
+.inbar i{display:block;height:100%;background:var(--A)}
+.ldr{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:2px 8px;align-items:center;padding:6px 0;border-top:1px solid var(--line);font-size:14px}
+.ldr .crown{font-size:11px;font-weight:700;color:#fff;background:var(--A);border-radius:4px;padding:0 5px}
+.ldr .no{font-size:11px;color:var(--mute);border:1px solid var(--line);border-radius:4px;padding:0 5px}
+.ldr small{grid-column:2/-1;color:var(--mute);font-size:12px}
 .navb{display:none}
 @media(max-width:820px){#sdet,#secdet{order:-1}.split{grid-template-columns:minmax(0,1fr)}.sticky{position:static}.sum{grid-template-columns:repeat(2,minmax(0,1fr))}.tabs.topt{display:none}.navb{display:flex;position:fixed;left:0;right:0;bottom:0;background:var(--bg);border-top:1px solid var(--line);padding:6px 8px calc(6px + env(safe-area-inset-bottom,0px));z-index:5;justify-content:space-around}.navb button{flex:1;padding:8px;min-height:48px;font-weight:600;color:var(--mute);border-radius:8px}.navb button[aria-selected=true]{color:var(--ink);background:var(--soft)}.typegrid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:420px){.cell{min-height:64px;padding:4px}.cell .kr{font-size:12px}.st{font-size:10px;padding:0 3px}h1{font-size:22px}}
@@ -141,6 +153,7 @@ td.r,th.r{text-align:right}
     <nav class="tabs topt" role="tablist">
       <button role="tab" data-tab="calendar" aria-selected="true">달력</button>
       <button role="tab" data-tab="stocks" aria-selected="false">종목</button>
+      <button role="tab" data-tab="themes" aria-selected="false">테마</button>
       <button role="tab" data-tab="sectors" aria-selected="false">업종</button>
       <button role="tab" data-tab="guide" aria-selected="false">기준</button>
     </nav>
@@ -180,6 +193,12 @@ td.r,th.r{text-align:right}
     <div class="panel dayp" id="brief" style="margin-top:14px"></div>
   </section>
 
+  <section id="v-themes" hidden>
+    <div class="dh" style="margin:16px 0 6px"><h3 id="thTitle" style="font-size:18px">수급 테마와 대장주</h3><select id="thDate" class="search" style="width:auto;margin:0;padding:6px 10px;font-size:14px" aria-label="날짜"></select></div>
+    <p class="note" style="margin:0 0 10px">테마 거래대금이 20거래일 평균보다 많이 늘어난 상승 테마 순입니다. 대장주는 테마 안 상승 종목 중 거래대금 1위입니다. 코스피+코스닥, 정규장 15:30 기준.</p>
+    <div id="thList" class="thgrid"></div>
+  </section>
+
   <section id="v-sectors" hidden>
     <p class="note" style="margin:16px 0 8px" id="sechead">업종 강세일: 업종의 거래대금가중 등락률이 코스피와 0%보다 높고, 업종 종목 40% 이상이 함께 강했던 날</p>
     <div class="split">
@@ -202,6 +221,8 @@ td.r,th.r{text-align:right}
     <div class="def"><span class="ct cI">개별 이슈</span><div>함께 강했던 동종 종목이 20% 미만이고 업종 가중 등락률은 코스피·0% 이하. 업종은 약한데 그 종목만 올랐으니 종목 고유의 재료일 가능성이 큽니다.</div></div>
     <div class="def"><span class="ct cN">비교 어려움</span><div>비교할 동종 종목이 3개 미만인 업종(담배, 항공 등)입니다.</div></div>
     <p><span class="lead">업종 대장</span>은 그날 그 업종에서 거래대금 1위였다는 뜻입니다. 칸 안의 숫자(예: 9/9)는 함께 강했던 동종 종목 수 / 비교한 동종 종목 수입니다.</p>
+    <h2>수급 테마와 대장주</h2>
+    <p>네이버 증권 테마 분류(약 260개, 코스피+코스닥)로 날마다 테마별 거래대금을 더합니다. 오늘 거래대금이 직전 20거래일 평균보다 늘어난 만큼을 <b>추가 유입</b>으로 보고, 테마 가중 등락률이 플러스이고 절반 이상이 오른 테마 중 추가 유입이 큰 순서로 보여줍니다. <b>대장주</b>는 그 테마에서 오른 종목 중 거래대금 1위이며, 외국인·기관 순매수(수량×종가)도 함께 적습니다.</p>
     <h2>대상과 데이터</h2>
     <ul>
       <li>코스피 상장 주식(우선주 포함, ETF·ETN 제외) 중 그날 거래대금 1,000억 원 이상. 상단에서 2,000억 원 이상만 볼 수도 있습니다.</li>
@@ -216,7 +237,8 @@ td.r,th.r{text-align:right}
   <nav class="navb" role="tablist">
     <button role="tab" data-tab="calendar" aria-selected="true">달력</button>
     <button role="tab" data-tab="stocks" aria-selected="false">종목</button>
-    <button role="tab" data-tab="sectors" aria-selected="false">업종</button>
+    <button role="tab" data-tab="themes" aria-selected="false">테마</button>
+      <button role="tab" data-tab="sectors" aria-selected="false">업종</button>
       <button role="tab" data-tab="guide" aria-selected="false">기준</button>
   </nav>
 </div>
@@ -329,6 +351,7 @@ function renderDay() {
     <div class="flt">${TYPES.map(([f, n]) => `<button data-type="${f}" aria-pressed="${S.types.has(f)}"><i style="background:var(--${f})"></i>${n} ${cnt[f] || 0}</button>`).join('')}</div>
     <div class="flt">${[['all', '업종 구분 전체'], ['S', '업종 동반'], ['P', '부분 동반'], ['I', '개별 이슈']].map(([c, n]) => `<button data-cls="${c}" aria-pressed="${S.cls === c}">${n}${c !== 'all' ? ' ' + allEv.filter((e) => e[5] === c).length : ''}</button>`).join('')}</div>
     ${daySectors(k, allEv)}
+    ${(() => { const td = TH && TH.days.find((x) => x.date === S.day); return td && td.top.length ? `<div class="secblk"><h4>수급 테마 <span class="note">추가 유입 거래대금 순 · 대장주</span></h4><div class="thgrid">${td.top.slice(0, 3).map((t, i) => themeCard(t, i, true)).join('')}</div></div>` : ''; })()}
     ${ev.length ? ev.map((e) => {
       const [d, code, f, r, v] = e;
       const nm = DATA.stocks[code];
@@ -572,9 +595,40 @@ function openBrief(code) {
 }
 addEventListener('resize', () => { if (S.tab === 'brief' && ALLD && S.brief && ALLD.s[S.brief]) drawBrief(briefStats(S.brief), $('bfig')); });
 
+
+// ───── 수급 테마 · 대장주 (themes.json) ─────
+let TH = null;
+fetch('themes.json').then((r) => r.ok ? r.json() : null).then((d) => { TH = d; if (S.tab === 'themes') renderThemes(); if (S.tab === 'day') renderDay(); }).catch(() => {});
+const sgn = (v) => (v > 0 ? '+' : '') + Math.round(v).toLocaleString('ko-KR');
+function themeCard(t, i, compact) {
+  const L = t.leaders[0];
+  const ldr = (x, k) => `<div class="ldr"><span class="${k ? 'no' : 'crown'}">${k ? k + 1 + '위' : '대장'}</span>
+    <span>${DATA && DATA.stocks && DATA.stocks[x.code] !== undefined || x.mkt === '코스피' ? `<button data-brief="${esc(x.code)}" style="font-weight:600;text-decoration:underline;text-underline-offset:3px">${esc(x.name)}</button>` : `<b>${esc(x.name)}</b>`} <span class="note">${esc(x.mkt)}</span></span>
+    <span class="${cls(x.ret)}" style="font-variant-numeric:tabular-nums;font-weight:600">${pct(x.ret)}</span>
+    <small>거래대금 ${eok(x.value)} · 테마의 ${x.share}%${x.frg != null ? ` · 외국인 ${sgn(x.frg)}억 · 기관 ${sgn(x.org)}억` : ''}</small></div>`;
+  return `<div class="thc"><h4><span><span class="rk">${i + 1}</span>${esc(t.name)}</span><span class="${cls(t.vw)}">${pct(t.vw)}</span></h4>
+    <div class="thm"><div><b>+${eok(t.inflow)}</b>추가 유입</div><div><b>${t.surge}배</b>20일 평균 대비</div><div><b>${t.up}/${t.n}</b>상승 종목</div></div>
+    <div class="inbar" title="오늘 거래대금 중 평소 대비 늘어난 몫"><i style="width:${Math.min(100, t.inflow / t.value * 100)}%"></i></div>
+    <div class="note" style="margin-bottom:4px">거래대금 ${eok(t.value)} · 외국인 ${sgn(t.frg)}억 · 기관 ${sgn(t.org)}억${t.limit_up.length ? ` · 상한가 ${t.limit_up.map(esc).join(', ')}` : ''}</div>
+    ${(compact ? t.leaders.slice(0, 1) : t.leaders).map(ldr).join('')}</div>`;
+}
+function renderThemes() {
+  if (!TH || !TH.days.length) { $('thList').innerHTML = '<p class="note">테마 기록이 아직 없습니다.</p>'; return; }
+  const sel = $('thDate');
+  if (!sel.options.length) {
+    sel.innerHTML = TH.days.slice().reverse().map((x) => `<option value="${x.date}">${md(x.date)}</option>`).join('');
+    sel.onchange = renderThemes;
+  }
+  const day = TH.days.find((x) => x.date === sel.value) || TH.days[TH.days.length - 1];
+  // 대장주 연속 등장 일수
+  const idx = TH.days.indexOf(day);
+  const streak = (name) => { let n = 0; for (let k = idx; k >= 0 && TH.days[k].top.some((t) => t.leaders[0] && t.leaders[0].name === name); k--) n++; return n; };
+  $('thList').innerHTML = day.top.length ? day.top.map((t, i) => themeCard(t, i)).join('') + `<p class="note" style="grid-column:1/-1">${day.top.map((t) => t.leaders[0]).filter((L, i, a) => a.findIndex((x) => x.name === L.name) === i).map((L) => `${esc(L.name)} 대장주 ${streak(L.name)}일째`).join(' · ')}</p>` : '<p class="note">이날은 조건에 맞는 수급 테마가 없었습니다(상승 테마 중 거래대금 증가 없음).</p>';
+}
 function setTab(t) {
   S.tab = t;
-  for (const id of ['calendar', 'day', 'stocks', 'sectors', 'guide', 'brief']) $('v-' + id).hidden = id !== t;
+  for (const id of ['calendar', 'day', 'stocks', 'themes', 'sectors', 'guide', 'brief']) $('v-' + id).hidden = id !== t;
+  if (t === 'themes') renderThemes();
   const nav = t === 'day' ? 'calendar' : t === 'brief' ? 'stocks' : t;
   document.querySelectorAll('[data-tab]').forEach((b) => b.setAttribute('aria-selected', b.dataset.tab === nav));
   const h = t === 'day' ? 'd' + S.day : t === 'brief' ? 's' + S.brief : t;
@@ -596,7 +650,7 @@ function route() {
   const h = location.hash.slice(1);
   if (/^d\d{8}$/.test(h) && DAYMAP[h.slice(1)]) return openDay(h.slice(1));
   if (/^s[0-9A-Z]{6}$/.test(h)) return openBrief(h.slice(1));
-  setTab(['calendar', 'stocks', 'sectors', 'guide'].includes(h) ? h : 'calendar');
+  setTab(['calendar', 'stocks', 'themes', 'sectors', 'guide'].includes(h) ? h : 'calendar');
 }
 
 function renderAll() {

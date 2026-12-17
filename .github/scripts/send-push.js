@@ -24,6 +24,10 @@ const md = `${+d.slice(4, 6)}/${+d.slice(6)}`;
 const parts = [`코스피 ${pct(day.r)}`, `2,000억+ 강세 ${new Set(ev.map((e) => e[1])).size}종목`];
 if (special.length) parts.push(`특이 강세: ${special.slice(0, 4).join(', ')}`);
 if (strongSecs.length) parts.push(`업종 강세: ${strongSecs.join(', ')}`);
+try {
+  const T = JSON.parse(fs.readFileSync('docs/themes.json', 'utf8')).days.find((x) => x.date === d);
+  if (T && T.top.length) parts.push(`수급 테마: ${T.top.slice(0, 2).map((t) => `${t.name}(대장 ${t.leaders[0].name})`).join(', ')}`);
+} catch (e) {}
 const payload = JSON.stringify({ title: `강세 일지 · ${md} 장마감 브리핑`, body: parts.join(' · '), url: `./#d${d}`, badge: 1, tag: `brief-${d}` });
 
 let subs = JSON.parse(PUSH_SUBSCRIPTIONS);
