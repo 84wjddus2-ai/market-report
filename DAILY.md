@@ -1,5 +1,10 @@
 # 매일 장 마감 작업 절차 (평일 17:30 KST 예약 실행용)
 
+> 2026-12-19부터 1·3-1·4·5단계(데이터 계산, 신호·테마, 웹앱 생성, 저장소 반영, 배포, 알림)는
+> GitHub Actions `.github/workflows/daily-build.yml`이 평일 17:30 / 18:05 / 18:45 KST에 자동으로 합니다.
+> 빠진 날은 Actions 탭에서 이 워크플로를 수동 실행하고 `date`에 YYYYMMDD를 넣으면 채워집니다.
+> 2단계(대시보드 아티팩트)와 3단계의 아티팩트 재게시는 Claude만 할 수 있어 Actions에 포함되지 않습니다.
+
 대상: 코스피 강세종목 (국장만). 산출물 3가지: 마크다운 리포트, 대시보드 갱신, 강세 일지 앱 갱신.
 
 - 대시보드: https://claude.ai/artifact/36iRWff1xJVaMeqCuAfHao (Data 유형, 데이터셋 `daily`, `top20`, `sector`)
